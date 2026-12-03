@@ -2,7 +2,7 @@
 window.SITE_CONFIG = {
   // Web app URL from Apps Script (Deploy → Web app, ends with /exec).
   // Leave empty to run in demo mode (uses demoForms below, saves in this browser only).
-  scriptUrl: '',
+  scriptUrl: 'https://script.google.com/macros/s/AKfycbwIVt0FtOGNAemn8L8xn0IEfF8JJW77Ssd3yChinZc1i-I5TQzOgdKMCf35-WLSqgAiSQ/exec',
 
   org: { ar: 'مؤسسة الوائلي الفكرية', en: 'Al-Waeli Intellectual Foundation' },
   homeUrl: '',          // the organization's main website; empty hides the "Home" crumb link

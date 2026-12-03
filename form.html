@@ -7,9 +7,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;600;700&family=Readex+Pro:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="assets/styles.css?v=4">
-<script src="config.js?v=4"></script>
-<script src="assets/common.js?v=4"></script>
+<link rel="stylesheet" href="assets/styles.css?v=6">
+<script src="config.js?v=6"></script>
+<script src="assets/common.js?v=6"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
@@ -34,6 +34,7 @@
     <div class="container" style="display:grid;gap:20px">
       <p class="notice warn" id="demoNote" data-i18n="demo" hidden></p>
       <p class="notice err" id="loadErr" hidden></p>
+      <p class="muted" id="loading" data-i18n="loading">جاري التحميل…</p>
 
       <!-- Open: the form -->
       <section class="card" id="formCard" hidden>
@@ -238,11 +239,13 @@
 
   try { const saved = JSON.parse(App.store.get(passKey) || 'null'); if (saved && saved.code) pass = saved; } catch (e) { /* ignore */ }
 
+  const doneLoading = () => { $('loading').hidden = true; };
   App.getForms().then((forms) => {
+    doneLoading();
     form = forms.find((f) => f.slug === slug) || null;
     if (!form) { $('loadErr').textContent = App.t('notFound'); $('loadErr').hidden = false; $('title').textContent = App.t('notFound'); return; }
     render();
-  }).catch(() => { $('loadErr').textContent = App.t('loadErr'); $('loadErr').hidden = false; });
+  }).catch(() => { doneLoading(); $('loadErr').textContent = App.t('loadErr'); $('loadErr').hidden = false; });
 })();
 </script>
 </body>
