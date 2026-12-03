@@ -136,7 +136,7 @@
 
   let lang = store.get('lang') === 'en' ? 'en' : 'ar';
   const t = (k) => (T[lang] && T[lang][k]) || T.ar[k] || k;
-  const orgName = () => (C.org && (C.org[lang] || C.org.ar)) || '';
+  const orgName = () => (lang === 'en' ? (S.org_en || S.org_ar) : (S.org_ar || S.org_en)) || '';
 
   const MONTHS = {
     ar: ['كانون الثاني', 'شباط', 'آذار', 'نيسان', 'أيار', 'حزيران', 'تموز', 'آب', 'أيلول', 'تشرين الأول', 'تشرين الثاني', 'كانون الأول'],
@@ -159,34 +159,115 @@
     return s.charAt(0) === '+' ? '+' + s.slice(1).replace(/\+/g, '') : s.replace(/\+/g, '');
   };
 
+  // ---- Site settings (from the Settings sheet; config.js gives defaults)
+  const S = {
+    org_ar: (C.org && C.org.ar) || '',
+    org_en: (C.org && C.org.en) || '',
+    logo_url: C.logo || '',
+    home_url: C.homeUrl || ''
+  };
+  const safeUrl = (u) => (/^https:\/\//i.test(u || '') || /^assets\//.test(u || '') ? u : '');
+
   // ---- Demo backend (no scriptUrl): mirrors apps-script/Code.gs in this browser only.
   function todayBaghdad() {
     return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Baghdad', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   }
-  function demoForms() {
-    const today = todayBaghdad();
-    return (C.demoForms || []).map((f) => {
-      const st = (f.status || 'auto').toLowerCase();
-      return Object.assign({}, f, { open: st === 'open' || (st === 'auto' && (!f.deadline || today <= f.deadline)) });
-    });
+  function nowBaghdad() {
+    const p = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Baghdad', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date());
+    const g = (t) => (p.find((x) => x.type === t) || {}).value;
+    return g('year') + '-' + g('month') + '-' + g('day') + ' ' + g('hour') + ':' + g('minute');
   }
-  const demoRows = (slug) => { try { return JSON.parse(store.get('demo-' + slug) || '[]'); } catch (e) { return []; } };
-  function demoApi(p) {
-    const form = demoForms().find((f) => f.slug === p.form);
-    if (!form) return { ok: false, error: 'no_form' };
+  const jget = (k, d) => { try { const v = JSON.parse(store.get(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
+  const jset = (k, v) => store.set(k, JSON.stringify(v));
+  const withOpen = (f) => {
+    const st = (f.status || 'auto').toLowerCase();
+    return Object.assign({}, f, { status: st, open: st === 'open' || (st !== 'closed' && (!f.deadline || todayBaghdad() <= f.deadline)) });
+  };
+  const demoFormsRaw = () => jget('demo-forms', null) || (C.demoForms || []).map((f) => Object.assign({ status: 'auto' }, f));
+  const demoForms = () => demoFormsRaw().map(withOpen);
+  const demoSettings = () => Object.assign({}, S, jget('demo-settings', {}));
+  const demoRows = (slug) => jget('demo-' + slug, []);
+  const toReg = (r) => ({ time: r[0], code: r[1], name: r[2], work: r[3], phone: r[4], email: r[5], checkedIn: r[6] || '' });
+  const validEmail = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e || '');
+  function person(p) {
+    const o = { name: String(p.name || '').trim(), work: String(p.work || '').trim(), email: String(p.email || '').trim(), phone: normPhone(p.phone) };
+    return o.name && o.work && validEmail(o.email) && o.phone.replace(/\D/g, '').length >= 7 ? o : null;
+  }
+  function demoAdd(form, o) {
     const rows = demoRows(form.slug);
-    if (p.action === 'list') return { ok: true, count: rows.length, rows: rows };
-    if (!form.open) return { ok: false, error: 'closed' };
-    const phone = normPhone(p.phone);
-    const hit = rows.find((r) => r[4] === phone);
+    const hit = rows.find((r) => r[4] === o.phone);
     if (hit) return { ok: true, duplicate: true, code: hit[1], name: hit[2], work: hit[3] };
     let code;
     do { code = (form.codePrefix || 'REG') + '-' + new Date().getFullYear() + '-' + Math.floor(10000 + Math.random() * 90000); }
     while (rows.some((r) => r[1] === code));
-    const now = new Date();
-    rows.push([now.toLocaleDateString('en-GB') + ' ' + now.toLocaleTimeString('en-GB'), code, p.name, p.work, phone, p.email]);
-    store.set('demo-' + form.slug, JSON.stringify(rows));
-    return { ok: true, code: code, name: p.name, work: p.work };
+    rows.push([nowBaghdad(), code, o.name, o.work, o.phone, o.email, '']);
+    jset('demo-' + form.slug, rows);
+    return { ok: true, code: code, name: o.name, work: o.work };
+  }
+  function demoApi(p) {
+    const forms = demoForms();
+    const form = forms.find((f) => f.slug === p.form);
+    if (p.action === 'register') {
+      if (p.website) return { ok: true };
+      if (!form) return { ok: false, error: 'no_form' };
+      if (!form.open) return { ok: false, error: 'closed' };
+      const o = person(p); if (!o) return { ok: false, error: 'missing' };
+      return demoAdd(form, o);
+    }
+    if (!p.key) return { ok: false, error: 'bad_key' };
+    const rowsOf = (slug) => demoRows(slug);
+    const idx = (rows) => rows.findIndex((r) => r[1] === String(p.code || '').trim().toUpperCase());
+    switch (p.action) {
+      case 'auth': return { ok: true };
+      case 'forms.list':
+        return { ok: true, forms: forms.map((f) => { const r = rowsOf(f.slug); return Object.assign({}, f, { registered: r.length, attended: r.filter((x) => x[6]).length }); }) };
+      case 'forms.save': {
+        const f = p.form || {};
+        if (!/^[A-Za-z0-9][A-Za-z0-9-]{1,59}$/.test(f.slug || '')) return { ok: false, error: 'bad_slug' };
+        if (!String(f.title || '').trim()) return { ok: false, error: 'missing' };
+        if (f.deadline && !/^\d{4}-\d{2}-\d{2}$/.test(f.deadline)) return { ok: false, error: 'bad_date' };
+        const raw = demoFormsRaw();
+        const i = raw.findIndex((x) => x.slug === f.slug);
+        if (p.isNew && i > -1) return { ok: false, error: 'slug_taken' };
+        if (!p.isNew && i === -1) return { ok: false, error: 'no_form' };
+        const clean = { slug: f.slug, title: String(f.title).trim(), subtitle: f.subtitle || '', deadline: f.deadline || '', status: ['open', 'closed', 'auto'].includes(f.status) ? f.status : 'auto', when: f.when || '', where: f.where || '', details: f.details || '', codePrefix: (String(f.codePrefix || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12)) || 'REG' };
+        if (i > -1) raw[i] = clean; else raw.push(clean);
+        jset('demo-forms', raw);
+        return { ok: true, form: withOpen(clean) };
+      }
+      case 'forms.delete': {
+        const raw = demoFormsRaw().filter((x) => x.slug !== p.slug);
+        jset('demo-forms', raw);
+        return { ok: true };
+      }
+    }
+    if (p.action === 'settings.save') { const s = Object.assign(demoSettings(), p.settings || {}); s.logo_url = safeUrl(s.logo_url); s.home_url = safeUrl(s.home_url); jset('demo-settings', s); return { ok: true, settings: s }; }
+    if (p.action === 'key.change') return String(p.newKey || '').length < 8 ? { ok: false, error: 'weak_key' } : { ok: true };
+    if (!form) return { ok: false, error: 'no_form' };
+    const rows = rowsOf(form.slug);
+    switch (p.action) {
+      case 'regs.list': return { ok: true, regs: rows.map(toReg) };
+      case 'regs.add': { const o = person(p); return o ? demoAdd(form, o) : { ok: false, error: 'missing' }; }
+      case 'regs.update': {
+        const o = person(p); if (!o) return { ok: false, error: 'missing' };
+        const i = idx(rows); if (i === -1) return { ok: false, error: 'not_found' };
+        if (rows.some((r, j) => j !== i && r[4] === o.phone)) return { ok: false, error: 'phone_taken' };
+        rows[i] = [rows[i][0], rows[i][1], o.name, o.work, o.phone, o.email, rows[i][6] || ''];
+        jset('demo-' + form.slug, rows); return { ok: true, reg: toReg(rows[i]) };
+      }
+      case 'regs.delete': {
+        const i = idx(rows); if (i === -1) return { ok: false, error: 'not_found' };
+        rows.splice(i, 1); jset('demo-' + form.slug, rows); return { ok: true };
+      }
+      case 'checkin': {
+        const i = idx(rows); if (i === -1) return { ok: false, error: 'not_found' };
+        if (p.undo) rows[i][6] = '';
+        else if (rows[i][6]) return { ok: true, already: true, reg: toReg(rows[i]) };
+        else rows[i][6] = nowBaghdad();
+        jset('demo-' + form.slug, rows); return { ok: true, reg: toReg(rows[i]) };
+      }
+    }
+    return { ok: false, error: 'unknown_action' };
   }
 
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -197,12 +278,20 @@
     return res.json();
   }
 
-  async function getForms() {
-    if (!C.scriptUrl) { await wait(150); return demoForms(); }
-    const res = await getJSON(C.scriptUrl + '?action=forms');
-    if (!res.ok) throw new Error(res.error || 'server');
-    return res.forms || [];
+  function applySettings(s) {
+    if (!s) return;
+    ['org_ar', 'org_en', 'logo_url', 'home_url'].forEach((k) => { if (s[k] != null && (s[k] !== '' || k !== 'org_ar')) S[k] = s[k]; });
+    chrome(true);
   }
+
+  async function getSite() {
+    if (!C.scriptUrl) { await wait(150); applySettings(demoSettings()); return { settings: S, forms: demoForms() }; }
+    const res = await getJSON(C.scriptUrl + '?action=site');
+    if (!res.ok) throw new Error(res.error || 'server');
+    applySettings(res.settings);
+    return { settings: S, forms: res.forms || [] };
+  }
+  const getForms = async () => (await getSite()).forms;
 
   async function getCount(slug) {
     if (!C.scriptUrl) return { ok: true, count: demoRows(slug).length };
@@ -210,7 +299,7 @@
   }
 
   async function api(payload) {
-    if (!C.scriptUrl) { await wait(400); return demoApi(payload); }
+    if (!C.scriptUrl) { await wait(300); return demoApi(payload); }
     // text/plain body → simple request, no CORS preflight (Apps Script can't answer OPTIONS).
     const res = await fetch(C.scriptUrl, { method: 'POST', body: JSON.stringify(payload), redirect: 'follow' });
     if (!res.ok) throw new Error('http_' + res.status);
@@ -236,8 +325,9 @@
         '    <span id="langLabel"></span></button>' +
         '</div>';
       document.getElementById('langBtn').addEventListener('click', () => setLang(lang === 'ar' ? 'en' : 'ar'));
-      if (C.logo) { const img = document.getElementById('brandLogo'); img.src = C.logo; img.hidden = false; }
     }
+    const img = document.getElementById('brandLogo');
+    if (img) { const u = safeUrl(S.logo_url); if (u) { img.src = u; img.hidden = false; } else img.hidden = true; }
     const link = document.getElementById('brandLink');
     if (link) link.href = 'index.html';
     const bn = document.getElementById('brandName'); if (bn) bn.textContent = orgName();
@@ -251,8 +341,9 @@
     }
     // Breadcrumb "Home": the organization's own site if set, else hidden.
     document.querySelectorAll('[data-home]').forEach((li) => {
-      li.hidden = !C.homeUrl;
-      const a = li.querySelector('a'); if (a && C.homeUrl) a.href = C.homeUrl;
+      const u = safeUrl(S.home_url);
+      li.hidden = !u;
+      const a = li.querySelector('a'); if (a && u) a.href = u;
     });
   }
 
@@ -296,6 +387,6 @@
 
   window.App = {
     t, setLang, get lang() { return lang; }, orgName, fmtDate, statusLine,
-    getForms, getCount, api, normPhone, asciiDigits, drawQR, store, isDemo: !C.scriptUrl
+    getSite, getForms, getCount, api, settings: S, safeUrl, addStrings: (o) => { Object.keys(o).forEach((l) => Object.assign(T[l], o[l])); }, normPhone, asciiDigits, drawQR, store, isDemo: !C.scriptUrl
   };
 })();

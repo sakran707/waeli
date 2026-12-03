@@ -4,271 +4,284 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>لوحة المنظّم</title>
+<title>لوحة الإدارة</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;600;700&family=Readex+Pro:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="assets/styles.css?v=2">
-<script src="config.js?v=2"></script>
-<script src="assets/common.js?v=2"></script>
+<link rel="stylesheet" href="assets/styles.css?v=4">
+<link rel="stylesheet" href="assets/admin.css?v=4">
+<script src="config.js?v=4"></script>
+<script src="assets/common.js?v=4"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
-<body>
-<header class="site-header gutter" id="siteHeader"></header>
+<body class="admin">
+<header class="site-header gutter no-print" id="siteHeader"></header>
 
 <main>
-  <div class="pagehead gutter">
+  <div class="pagehead gutter no-print">
     <div class="container wide">
       <nav class="crumbs" aria-label="Breadcrumb">
         <ol>
           <li><a href="index.html" data-i18n="forms">نماذج التسجيل</a></li>
-          <li><span aria-current="page" data-i18n="adminTitle">لوحة المنظّم</span></li>
+          <li><span aria-current="page" data-i18n="a_title">لوحة الإدارة</span></li>
         </ol>
       </nav>
-      <h1 data-i18n="adminTitle">لوحة المنظّم</h1>
+      <div class="headrow">
+        <h1 data-i18n="a_title">لوحة الإدارة</h1>
+        <button type="button" class="btn" id="logoutBtn" hidden data-i18n="a_logout">خروج</button>
+      </div>
     </div>
   </div>
 
   <div class="section gutter">
-    <div class="container wide" style="display:grid;gap:20px">
-      <p class="notice warn" id="demoNote" data-i18n="demo" hidden></p>
-      <p class="notice err" id="loadErr" hidden></p>
+    <div class="container wide stack">
+      <p class="notice warn no-print" id="demoNote" data-i18n="a_demo" hidden></p>
 
-      <div class="field no-print" style="max-width:520px">
-        <label for="f-form" data-i18n="pickForm">النموذج</label>
-        <select id="f-form" class="select"></select>
-      </div>
-
-      <div class="grid2">
-        <section class="panel qrbox no-print" aria-labelledby="qrTitle">
-          <div>
-            <h2 id="qrTitle" data-i18n="qrTitle">رمز التسجيل</h2>
-            <p class="sub" data-i18n="qrSub"></p>
+      <!-- Login -->
+      <section class="card login" id="loginView" hidden>
+        <form id="loginForm" novalidate>
+          <div class="field">
+            <label for="f-key" data-i18n="key">مفتاح المنظّم</label>
+            <input id="f-key" type="password" class="ltr" autocomplete="current-password" required>
           </div>
-          <div class="qr" id="regQR"></div>
-          <p class="link" id="regLink"></p>
-          <div class="row">
-            <button type="button" class="btn" id="copyBtn" data-i18n="copy">نسخ الرابط</button>
-            <a class="btn" id="openLink" target="_blank" rel="noopener" data-i18n="openReg">فتح النموذج</a>
+          <p class="notice err" id="loginErr" role="alert" hidden></p>
+          <button type="submit" class="btn primary" id="loginBtn" data-i18n="a_login">دخول</button>
+        </form>
+      </section>
+
+      <!-- App -->
+      <div id="appView" hidden class="stack">
+        <nav class="tabs no-print" aria-label="Sections" id="tabs">
+          <a href="#forms" data-tab="forms" data-i18n="a_tabForms">النماذج</a>
+          <a href="#regs" data-tab="regs" data-i18n="a_tabRegs">المسجّلين</a>
+          <a href="#door" data-tab="door" data-i18n="a_tabDoor">الحضور بالباب</a>
+          <a href="#settings" data-tab="settings" data-i18n="a_tabSettings">الإعدادات</a>
+        </nav>
+        <p class="toast" id="toast" role="status" aria-live="polite" hidden></p>
+
+        <!-- Forms -->
+        <section id="tab-forms" class="stack" hidden>
+          <div id="formsList" class="stack">
+            <div class="headrow">
+              <h2 class="h2" data-i18n="a_tabForms">النماذج</h2>
+              <button type="button" class="btn dark" id="newFormBtn" data-i18n="a_newForm">نموذج جديد</button>
+            </div>
+            <ul class="alist" id="formsUl"></ul>
+          </div>
+
+          <div class="panel" id="formEditor" hidden>
+            <h2 class="h2" id="feTitle"></h2>
+            <form id="feForm" novalidate class="grid-form">
+              <div class="field span2">
+                <label for="fe-title"><span data-i18n="a_fTitle">العنوان</span><span class="req">*</span></label>
+                <textarea id="fe-title" rows="2" maxlength="300"></textarea>
+              </div>
+              <div class="field">
+                <label for="fe-subtitle" data-i18n="a_fSubtitle">وصف مختصر</label>
+                <input id="fe-subtitle" maxlength="200">
+              </div>
+              <div class="field">
+                <label for="fe-slug"><span data-i18n="a_fSlug">الرابط المختصر</span><span class="req">*</span></label>
+                <input id="fe-slug" class="ltr" maxlength="60" pattern="[A-Za-z0-9-]+" aria-describedby="fe-slug-hint">
+                <span class="hint" id="fe-slug-hint" data-i18n="a_fSlugHint"></span>
+              </div>
+              <div class="field">
+                <label for="fe-deadline" data-i18n="a_fDeadline">آخر موعد</label>
+                <input id="fe-deadline" type="date" class="ltr">
+              </div>
+              <div class="field">
+                <span class="label" id="fe-status-l" data-i18n="a_fStatus">الحالة</span>
+                <div class="seg" role="radiogroup" aria-labelledby="fe-status-l" id="fe-status">
+                  <button type="button" role="radio" data-v="auto" data-i18n="a_stAuto">تلقائي</button>
+                  <button type="button" role="radio" data-v="open" data-i18n="open">مفتوح</button>
+                  <button type="button" role="radio" data-v="closed" data-i18n="closed">مغلق</button>
+                </div>
+                <span class="hint" data-i18n="a_stHint"></span>
+              </div>
+              <div class="field">
+                <label for="fe-when" data-i18n="a_fWhen">الوقت (على البطاقة)</label>
+                <input id="fe-when" maxlength="300">
+              </div>
+              <div class="field">
+                <label for="fe-prefix" data-i18n="a_fPrefix">بداية رمز البطاقة</label>
+                <input id="fe-prefix" class="ltr" maxlength="12">
+              </div>
+              <div class="field span2">
+                <label for="fe-where" data-i18n="a_fWhere">المكان (على البطاقة)</label>
+                <textarea id="fe-where" rows="2" maxlength="300"></textarea>
+              </div>
+              <div class="field span2">
+                <label for="fe-details" data-i18n="a_fDetails">تفاصيل الإعلان</label>
+                <textarea id="fe-details" rows="10" maxlength="8000"></textarea>
+              </div>
+              <p class="notice err span2" id="feErr" role="alert" hidden></p>
+              <div class="actions span2">
+                <button type="submit" class="btn dark" id="feSave" data-i18n="a_save">حفظ</button>
+                <button type="button" class="btn" id="feCancel" data-i18n="a_cancel">إلغاء</button>
+                <button type="button" class="btn danger" id="feDelete" data-i18n="a_deleteForm">حذف النموذج</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="panel qrpanel" id="qrPanel" hidden>
+            <div class="headrow">
+              <h2 class="h2" id="qrTitle"></h2>
+              <button type="button" class="btn" id="qrClose" data-i18n="a_close">إغلاق</button>
+            </div>
+            <div class="qrbox">
+              <div class="qr" id="qrBox"></div>
+              <p class="link" id="qrLink"></p>
+              <div class="row">
+                <button type="button" class="btn" id="qrCopy" data-i18n="copy">نسخ الرابط</button>
+                <button type="button" class="btn" id="qrDownload" data-i18n="a_qrDownload">تنزيل الرمز</button>
+                <a class="btn" id="qrOpen" target="_blank" rel="noopener" data-i18n="openReg">فتح النموذج</a>
+              </div>
+            </div>
           </div>
         </section>
 
-        <div style="display:grid;gap:20px;min-width:0">
-          <section class="panel" aria-live="polite">
-            <div class="print-only">
-              <strong data-i18n="reportFor"></strong> — <span id="printTitle"></span><br>
-              <span data-i18n="reportDate"></span>: <span id="printDate"></span>
+        <!-- Registrations -->
+        <section id="tab-regs" class="stack" hidden>
+          <div class="field picker no-print">
+            <label for="regsForm" data-i18n="pickForm">النموذج</label>
+            <select id="regsForm" class="select"></select>
+          </div>
+          <div class="print-only report-head">
+            <strong id="repOrg"></strong>
+            <h2 id="repTitle"></h2>
+            <span><span data-i18n="reportDate"></span>: <span id="repDate"></span></span>
+          </div>
+          <div class="tiles">
+            <div class="tile"><span class="num" id="stReg">—</span><span data-i18n="a_registered">مسجّل</span></div>
+            <div class="tile ok"><span class="num" id="stIn">—</span><span data-i18n="a_attended">حضر</span></div>
+            <div class="tile"><span class="num" id="stOut">—</span><span data-i18n="a_absent">لم يحضر</span></div>
+          </div>
+          <div class="toolbar no-print">
+            <input id="regsSearch" type="search" data-i18n-ph="search" aria-label="search">
+            <div class="seg" id="regsFilter" role="radiogroup" aria-label="filter">
+              <button type="button" role="radio" data-v="all" data-i18n="a_all">الكل</button>
+              <button type="button" role="radio" data-v="in" data-i18n="a_attended">حضر</button>
+              <button type="button" role="radio" data-v="out" data-i18n="a_absent">لم يحضر</button>
             </div>
-            <div class="stat">
-              <span class="num" id="count">—</span>
-              <span class="lbl" data-i18n="total">مسجّل لحد الآن</span>
-            </div>
-            <div class="toolbar no-print">
-              <span class="updated"><span data-i18n="updated"></span>: <span id="updatedAt">—</span></span>
-              <button type="button" class="btn" id="refreshBtn" data-i18n="refresh">تحديث</button>
-            </div>
-          </section>
+          </div>
+          <div class="row start no-print">
+            <button type="button" class="btn dark" id="addRegBtn" data-i18n="a_addReg">إضافة شخص</button>
+            <button type="button" class="btn" id="csvBtn" data-i18n="csv">تنزيل CSV</button>
+            <button type="button" class="btn" id="printBtn" data-i18n="print">طباعة التقرير</button>
+            <button type="button" class="btn" id="regsRefresh" data-i18n="refresh">تحديث</button>
+          </div>
 
-          <section class="panel" aria-labelledby="listTitle">
-            <h2 id="listTitle" data-i18n="listTitle">قائمة المسجّلين</h2>
-            <form id="keyForm" class="no-print" novalidate>
-              <p class="sub" data-i18n="listSub"></p>
-              <div class="keyrow">
-                <div class="field">
-                  <label for="f-key" data-i18n="key">مفتاح المنظّم</label>
-                  <input id="f-key" type="password" autocomplete="current-password" class="ltr">
-                </div>
-                <button type="submit" class="btn primary" id="showBtn" data-i18n="show">عرض القائمة</button>
+          <div class="panel no-print" id="regEditor" hidden>
+            <h2 class="h2" id="reTitle"></h2>
+            <form id="reForm" novalidate class="grid-form">
+              <div class="field"><label for="re-name"><span data-i18n="name"></span><span class="req">*</span></label><input id="re-name" maxlength="120"></div>
+              <div class="field"><label for="re-work"><span data-i18n="work"></span><span class="req">*</span></label><input id="re-work" maxlength="160"></div>
+              <div class="field"><label for="re-phone"><span data-i18n="phone"></span><span class="req">*</span></label><input id="re-phone" type="tel" class="ltr" maxlength="20"></div>
+              <div class="field"><label for="re-email"><span data-i18n="email"></span><span class="req">*</span></label><input id="re-email" type="email" class="ltr" maxlength="160"></div>
+              <p class="notice err span2" id="reErr" role="alert" hidden></p>
+              <div class="actions span2">
+                <button type="submit" class="btn dark" id="reSave" data-i18n="a_save">حفظ</button>
+                <button type="button" class="btn" id="reCancel" data-i18n="a_cancel">إلغاء</button>
               </div>
-              <p class="notice err" id="keyErr" role="alert" hidden style="margin-top:10px"></p>
             </form>
+          </div>
 
-            <div id="listArea" hidden>
-              <div class="toolbar no-print">
-                <input id="f-search" type="search" data-i18n-ph="search" aria-label="search">
-                <div class="row">
-                  <button type="button" class="btn" id="csvBtn" data-i18n="csv">تنزيل CSV</button>
-                  <button type="button" class="btn" id="printBtn" data-i18n="print">طباعة التقرير</button>
+          <div class="tablewrap">
+            <table>
+              <thead><tr>
+                <th>#</th>
+                <th data-i18n="colCode"></th>
+                <th data-i18n="name"></th>
+                <th data-i18n="work"></th>
+                <th data-i18n="phone"></th>
+                <th data-i18n="email"></th>
+                <th data-i18n="colTime"></th>
+                <th data-i18n="a_attendance"></th>
+                <th class="no-print"></th>
+              </tr></thead>
+              <tbody id="regsBody"></tbody>
+            </table>
+          </div>
+          <p class="muted" id="regsEmpty" hidden></p>
+        </section>
+
+        <!-- Door check-in -->
+        <section id="tab-door" class="stack" hidden>
+          <div class="field picker">
+            <label for="doorForm" data-i18n="pickForm">النموذج</label>
+            <select id="doorForm" class="select"></select>
+          </div>
+          <div class="door">
+            <div class="panel stack">
+              <form id="doorFormCode" class="keyrow" novalidate>
+                <div class="field">
+                  <label for="door-code" data-i18n="a_cardCode">رمز البطاقة</label>
+                  <input id="door-code" class="ltr code-input" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="WAELI-2026-12345">
+                </div>
+                <button type="submit" class="btn dark" id="doorGo" data-i18n="a_checkin">تسجيل حضور</button>
+              </form>
+              <div class="row start">
+                <button type="button" class="btn" id="camBtn" data-i18n="a_camStart">تشغيل الكاميرا</button>
+              </div>
+              <div class="cam" id="camWrap" hidden>
+                <video id="camVideo" playsinline muted></video>
+                <span class="cam-frame" aria-hidden="true"></span>
+              </div>
+              <p class="notice err" id="camErr" hidden></p>
+            </div>
+            <div class="stack">
+              <div class="result" id="doorResult" hidden aria-live="assertive">
+                <span class="result-icon" id="drIcon"></span>
+                <div>
+                  <p class="result-title" id="drTitle"></p>
+                  <p class="result-name" id="drName"></p>
+                  <p class="result-meta" id="drMeta"></p>
+                  <button type="button" class="btn" id="drUndo" hidden data-i18n="a_undo">تراجع</button>
                 </div>
               </div>
-              <div class="tablewrap">
-                <table>
-                  <thead><tr>
-                    <th>#</th>
-                    <th data-i18n="colCode"></th>
-                    <th data-i18n="name"></th>
-                    <th data-i18n="work"></th>
-                    <th data-i18n="phone"></th>
-                    <th data-i18n="email"></th>
-                    <th data-i18n="colTime"></th>
-                  </tr></thead>
-                  <tbody id="rows"></tbody>
-                </table>
+              <div class="tiles two">
+                <div class="tile ok"><span class="num" id="doorIn">—</span><span data-i18n="a_attended">حضر</span></div>
+                <div class="tile"><span class="num" id="doorReg">—</span><span data-i18n="a_registered">مسجّل</span></div>
               </div>
-              <p class="muted" id="emptyNote" hidden></p>
+              <div class="panel">
+                <h3 class="h3" data-i18n="a_recent">آخر الواصلين</h3>
+                <ul class="recent" id="recent"></ul>
+                <p class="muted" id="recentEmpty" data-i18n="a_noRecent"></p>
+              </div>
             </div>
-          </section>
-        </div>
+          </div>
+        </section>
+
+        <!-- Settings -->
+        <section id="tab-settings" class="stack" hidden>
+          <div class="panel">
+            <h2 class="h2" data-i18n="a_site">بيانات الموقع</h2>
+            <form id="stForm" class="grid-form" novalidate>
+              <div class="field"><label for="st-org-ar" data-i18n="a_orgAr">اسم الجهة (عربي)</label><input id="st-org-ar" maxlength="150"></div>
+              <div class="field"><label for="st-org-en" data-i18n="a_orgEn">اسم الجهة (إنكليزي)</label><input id="st-org-en" class="ltr" maxlength="150"></div>
+              <div class="field"><label for="st-logo" data-i18n="a_logo">رابط الشعار</label><input id="st-logo" class="ltr" maxlength="300" placeholder="https://…/logo.png"><span class="hint" data-i18n="a_logoHint"></span></div>
+              <div class="field"><label for="st-home" data-i18n="a_home">رابط الموقع الرئيسي</label><input id="st-home" class="ltr" maxlength="300" placeholder="https://…"><span class="hint" data-i18n="a_homeHint"></span></div>
+              <p class="notice err span2" id="stErr" role="alert" hidden></p>
+              <div class="actions span2"><button type="submit" class="btn dark" id="stSave" data-i18n="a_save">حفظ</button></div>
+            </form>
+          </div>
+          <div class="panel">
+            <h2 class="h2" data-i18n="a_keyTitle">تغيير مفتاح الإدارة</h2>
+            <form id="keyForm2" class="grid-form" novalidate>
+              <div class="field"><label for="k-new" data-i18n="a_keyNew">المفتاح الجديد</label><input id="k-new" type="password" class="ltr" autocomplete="new-password" minlength="8"></div>
+              <div class="field"><label for="k-new2" data-i18n="a_keyNew2">أعد كتابته</label><input id="k-new2" type="password" class="ltr" autocomplete="new-password"></div>
+              <span class="hint span2" data-i18n="a_keyHint"></span>
+              <p class="notice err span2" id="kErr" role="alert" hidden></p>
+              <div class="actions span2"><button type="submit" class="btn dark" id="kSave" data-i18n="a_keySave">تغيير المفتاح</button></div>
+            </form>
+          </div>
+        </section>
       </div>
     </div>
   </div>
 </main>
 
-<footer class="site-footer gutter" id="siteFooter"></footer>
-
-<script>
-(function () {
-  const $ = (id) => document.getElementById(id);
-  let forms = [];
-  let slug = '';
-  let rows = [];
-  let adminKey = '';
-  try { adminKey = sessionStorage.getItem('admin-key') || ''; } catch (e) { /* ignore */ }
-
-  const regUrl = () => new URL('form.html?f=' + encodeURIComponent(slug), location.href).href;
-  const current = () => forms.find((f) => f.slug === slug);
-  const stamp = () => new Date().toLocaleTimeString(App.lang === 'ar' ? 'ar-IQ' : 'en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-
-  function fillSelect() {
-    const sel = $('f-form');
-    sel.textContent = '';
-    forms.forEach((f) => {
-      const o = document.createElement('option');
-      o.value = f.slug;
-      o.textContent = f.title.replace(/\n/g, ' ') + ' — ' + App.t(f.open ? 'open' : 'closed');
-      sel.appendChild(o);
-    });
-    sel.value = slug;
-  }
-
-  function selectForm(s) {
-    slug = s;
-    try { sessionStorage.setItem('admin-form', s); } catch (e) { /* ignore */ }
-    const url = regUrl();
-    $('regLink').textContent = url;
-    $('openLink').href = url;
-    App.drawQR($('regQR'), url, 220);
-    $('printTitle').textContent = (current() || {}).title || '';
-    rows = [];
-    $('rows').textContent = '';
-    $('count').textContent = '—';
-    refresh();
-  }
-
-  async function refresh() {
-    if (!slug) return;
-    try {
-      if (adminKey) await loadList();
-      else {
-        const res = await App.getCount(slug);
-        if (res && res.ok) { $('count').textContent = res.count; $('updatedAt').textContent = stamp(); }
-      }
-    } catch (e) { /* keep last value */ }
-  }
-
-  async function loadList() {
-    const res = await App.api({ action: 'list', form: slug, key: adminKey });
-    if (!res || !res.ok) throw new Error((res && res.error) || 'server');
-    rows = res.rows || [];
-    $('count').textContent = rows.length;
-    $('updatedAt').textContent = stamp();
-    $('keyForm').hidden = true;
-    $('listArea').hidden = false;
-    render();
-  }
-
-  function render() {
-    const q = App.asciiDigits($('f-search').value).trim().toLowerCase();
-    const tb = $('rows');
-    tb.textContent = '';
-    let shown = 0;
-    rows.forEach((r, i) => {
-      if (q && !r.join(' ').toLowerCase().includes(q)) return;
-      shown++;
-      // Sheet columns: Timestamp, Code, Full name, Workplace, Phone, Email
-      const tr = document.createElement('tr');
-      [i + 1, r[1], r[2], r[3], r[4], r[5], r[0]].forEach((v, c) => {
-        const td = document.createElement('td');
-        td.textContent = v == null || v === '' ? '—' : v;
-        if (c === 1 || c >= 4) td.className = 'ltr';
-        tr.appendChild(td);
-      });
-      tb.appendChild(tr);
-    });
-    $('emptyNote').hidden = shown > 0;
-    $('emptyNote').textContent = App.t(rows.length ? 'noMatch' : 'empty');
-  }
-
-  $('f-form').addEventListener('change', (e) => selectForm(e.target.value));
-  $('f-search').addEventListener('input', render);
-  $('refreshBtn').addEventListener('click', refresh);
-  setInterval(() => { if (!document.hidden) refresh(); }, 20000);
-
-  $('copyBtn').addEventListener('click', async () => {
-    try {
-      await navigator.clipboard.writeText(regUrl());
-      $('copyBtn').textContent = App.t('copied');
-      setTimeout(() => { $('copyBtn').textContent = App.t('copy'); }, 1500);
-    } catch (e) {
-      const r = document.createRange(); r.selectNodeContents($('regLink'));
-      const s = getSelection(); s.removeAllRanges(); s.addRange(r);
-    }
-  });
-
-  $('keyForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    $('keyErr').hidden = true;
-    adminKey = $('f-key').value;
-    $('showBtn').disabled = true;
-    try {
-      await loadList();
-      try { sessionStorage.setItem('admin-key', adminKey); } catch (e2) { /* ignore */ }
-    } catch (err) {
-      adminKey = '';
-      $('keyErr').textContent = App.t(err.message === 'bad_key' ? 'badKey' : (err instanceof TypeError ? 'errNet' : 'errServer'));
-      $('keyErr').hidden = false;
-    } finally {
-      $('showBtn').disabled = false;
-    }
-  });
-
-  function csvCell(v) {
-    let s = String(v == null ? '' : v);
-    if (/^[=+\-@]/.test(s)) s = "'" + s;
-    return '"' + s.replace(/"/g, '""') + '"';
-  }
-  $('csvBtn').addEventListener('click', () => {
-    const head = ['#', App.t('colCode'), App.t('name'), App.t('work'), App.t('phone'), App.t('email'), App.t('colTime')];
-    const lines = [head].concat(rows.map((r, i) => [i + 1, r[1], r[2], r[3], r[4], r[5], r[0]]));
-    const csv = '﻿' + lines.map((l) => l.map(csvCell).join(',')).join('\r\n');
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-    a.download = slug + '-' + new Date().toISOString().slice(0, 10) + '.csv';
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-  });
-
-  $('printBtn').addEventListener('click', () => {
-    $('printDate').textContent = new Date().toLocaleString(App.lang === 'ar' ? 'ar-IQ' : 'en-GB');
-    window.print();
-  });
-
-  document.addEventListener('langchange', () => {
-    document.title = App.t('adminTitle') + ' | ' + App.orgName();
-    if (forms.length) fillSelect();
-    if (rows.length) render();
-  });
-
-  App.getForms().then((f) => {
-    forms = f;
-    if (!forms.length) { $('loadErr').textContent = App.t('noForms'); $('loadErr').hidden = false; return; }
-    let saved = '';
-    try { saved = sessionStorage.getItem('admin-form') || ''; } catch (e) { /* ignore */ }
-    slug = forms.some((x) => x.slug === saved) ? saved : forms[0].slug;
-    fillSelect();
-    selectForm(slug);
-  }).catch(() => { $('loadErr').textContent = App.t('loadErr'); $('loadErr').hidden = false; });
-})();
-</script>
+<footer class="site-footer gutter no-print" id="siteFooter"></footer>
+<script src="assets/admin.js?v=4"></script>
 </body>
 </html>
