@@ -15,10 +15,10 @@
 const TZ = 'Asia/Baghdad';
 const FORMS_SHEET = 'Forms';
 const SETTINGS_SHEET = 'Settings';
-const FORM_HEADERS = ['slug', 'title', 'subtitle', 'deadline', 'status', 'when', 'where', 'details', 'code_prefix'];
-const RESP_HEADERS = ['Timestamp', 'Code', 'Full name', 'Workplace', 'Phone', 'Email', 'Checked in'];
+const FORM_HEADERS = ['slug', 'title', 'subtitle', 'deadline', 'status', 'when', 'where', 'details', 'code_prefix', 'capacity'];
+const RESP_HEADERS = ['Timestamp', 'Code', 'Full name', 'Workplace', 'Phone', 'Email', 'Checked in', 'Seq'];
 const SETTING_KEYS = ['org_ar', 'org_en', 'logo_url', 'home_url'];
-const C_TIME = 0, C_CODE = 1, C_NAME = 2, C_WORK = 3, C_PHONE = 4, C_EMAIL = 5, C_IN = 6;
+const C_TIME = 0, C_CODE = 1, C_NAME = 2, C_WORK = 3, C_PHONE = 4, C_EMAIL = 5, C_IN = 6, C_SEQ = 7;
 
 // Seminar text as supplied by the client. Do not edit wording.
 const SEED_FORM = [
@@ -202,6 +202,7 @@ function rowToForm_(r, head, today) {
     where: String(g('where') || ''),
     details: String(g('details') || ''),
     codePrefix: String(g('code_prefix') || '').trim() || 'REG',
+    capacity: Math.max(0, parseInt(asciiDigits_(g('capacity')), 10) || 0),
     open: status === 'open' || (status !== 'closed' && (!deadline || today <= deadline))
   };
 }
@@ -218,7 +219,11 @@ function forms_() {
 
 const findForm_ = (slug) => forms_().find((f) => f.slug === String(slug || '')) || null;
 
-const publicForm_ = (f) => ({ slug: f.slug, title: f.title, subtitle: f.subtitle, deadline: f.deadline, when: f.when, where: f.where, details: f.details, open: f.open });
+function publicForm_(f) {
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(f.slug);
+  const n = sh ? Math.max(0, sh.getLastRow() - 1) : 0;
+  return { slug: f.slug, title: f.title, subtitle: f.subtitle, deadline: f.deadline, when: f.when, where: f.where, details: f.details, open: f.open, full: f.capacity > 0 && n >= f.capacity };
+}
 
 function saveForm_(f, isNew) {
   const slug = String(f.slug || '').trim();
@@ -238,7 +243,8 @@ function saveForm_(f, isNew) {
     when: clean_(f.when, 300),
     where: clean_(f.where, 300),
     details: clean_(f.details, 8000),
-    code_prefix: prefix
+    code_prefix: prefix,
+    capacity: Math.max(0, parseInt(asciiDigits_(f.capacity), 10) || 0) || ''
   };
 
   const sh = formsSheet_();
@@ -297,7 +303,20 @@ function allRows_(sh) {
   return n > 0 ? sh.getRange(2, 1, n, RESP_HEADERS.length).getDisplayValues() : [];
 }
 
-const rowToReg_ = (r) => ({ time: r[C_TIME], code: r[C_CODE], name: r[C_NAME], work: r[C_WORK], phone: r[C_PHONE], email: r[C_EMAIL], checkedIn: r[C_IN] || '' });
+// Sequence: stored per row (1, 2, 3…). Old rows without one use their row order.
+const seqOf_ = (r, i) => parseInt(r[C_SEQ], 10) || (i + 1);
+
+/** Registrations in sequence order, each with its rank and reserve flag. */
+function regsOf_(form, rows) {
+  return rows
+    .map((r, i) => ({ time: r[C_TIME], code: r[C_CODE], name: r[C_NAME], work: r[C_WORK], phone: r[C_PHONE], email: r[C_EMAIL], checkedIn: r[C_IN] || '', seq: seqOf_(r, i) }))
+    .sort((a, b) => a.seq - b.seq)
+    .map((x, i) => Object.assign(x, { rank: i + 1, reserve: form.capacity > 0 && i + 1 > form.capacity }));
+}
+
+function regByCode_(form, sh, code) {
+  return regsOf_(form, allRows_(sh)).find((x) => x.code === code) || null;
+}
 
 function newCode_(form, rows) {
   const used = new Set(rows.map((r) => r[C_CODE]));
@@ -321,12 +340,15 @@ function readPerson_(d) {
 function addReg_(form, p) {
   const sh = responsesSheet_(form.slug);
   const rows = allRows_(sh);
-  const hit = rows.find((r) => r[C_PHONE] === p.phone);
-  if (hit) return { ok: true, duplicate: true, code: hit[C_CODE], name: hit[C_NAME], work: hit[C_WORK] };
+  const regs = regsOf_(form, rows);
+  const hit = regs.find((x) => x.phone === p.phone);
+  if (hit) return { ok: true, duplicate: true, code: hit.code, name: hit.name, work: hit.work, seq: hit.seq, reserve: hit.reserve };
   const code = newCode_(form, rows);
+  const seq = rows.reduce((m, r, i) => Math.max(m, seqOf_(r, i)), 0) + 1;
+  const reserve = form.capacity > 0 && rows.length >= form.capacity;
   // Leading apostrophe keeps the phone as text (leading zeros, "+").
-  sh.appendRow([now_(), code, p.name, p.work, "'" + p.phone, p.email, '']);
-  return { ok: true, code: code, name: p.name, work: p.work };
+  sh.appendRow([now_(), code, p.name, p.work, "'" + p.phone, p.email, '', seq]);
+  return { ok: true, code: code, name: p.name, work: p.work, seq: seq, reserve: reserve };
 }
 
 function rowIndexByCode_(sh, code) {
@@ -401,8 +423,12 @@ function handle_(d) {
       return {
         ok: true,
         forms: forms_().map((f) => {
-          const rows = allRows_(responsesSheet_(f.slug));
-          return Object.assign({}, f, { registered: rows.length, attended: rows.filter((r) => r[C_IN]).length });
+          const regs = regsOf_(f, allRows_(responsesSheet_(f.slug)));
+          return Object.assign({}, f, {
+            registered: regs.length,
+            attended: regs.filter((x) => x.checkedIn).length,
+            reserve: regs.filter((x) => x.reserve).length
+          });
         })
       };
 
@@ -415,7 +441,7 @@ function handle_(d) {
     case 'regs.list': {
       const form = findForm_(d.form);
       if (!form) return { ok: false, error: 'no_form' };
-      return { ok: true, regs: allRows_(responsesSheet_(form.slug)).map(rowToReg_) };
+      return { ok: true, capacity: form.capacity, regs: regsOf_(form, allRows_(responsesSheet_(form.slug))) };
     }
 
     case 'regs.add': {
@@ -438,7 +464,7 @@ function handle_(d) {
         const dup = allRows_(sh).find((r, i) => r[C_PHONE] === p.phone && i + 2 !== row);
         if (dup) return { ok: false, error: 'phone_taken' };
         sh.getRange(row, C_NAME + 1, 1, 4).setValues([[p.name, p.work, "'" + p.phone, p.email]]);
-        return { ok: true, reg: rowToReg_(sh.getRange(row, 1, 1, RESP_HEADERS.length).getDisplayValues()[0]) };
+        return { ok: true, reg: regByCode_(form, sh, String(d.code).trim().toUpperCase()) };
       });
     }
 
@@ -465,10 +491,11 @@ function handle_(d) {
         if (d.undo) { cell.setValue(''); }
         else {
           const prev = cell.getDisplayValue();
-          if (prev) return { ok: true, already: true, reg: rowToReg_(sh.getRange(row, 1, 1, RESP_HEADERS.length).getDisplayValues()[0]) };
+          const code = sh.getRange(row, C_CODE + 1).getDisplayValue();
+          if (prev) return { ok: true, already: true, reg: regByCode_(form, sh, code) };
           cell.setValue("'" + now_());
         }
-        return { ok: true, reg: rowToReg_(sh.getRange(row, 1, 1, RESP_HEADERS.length).getDisplayValues()[0]) };
+        return { ok: true, reg: regByCode_(form, sh, sh.getRange(row, C_CODE + 1).getDisplayValue()) };
       });
     }
 

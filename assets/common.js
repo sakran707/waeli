@@ -36,6 +36,11 @@
       dupTitle: 'أنت مسجّل من قبل',
       doneSub: 'احتفظ بلقطة شاشة لهذه البطاقة وأبرزها عند الدخول.',
       cardLabel: 'بطاقة حضور',
+      reserveLabel: 'احتياط',
+      seqLabel: 'تسلسلك',
+      reserveTitle: 'تم تسجيلك كاحتياط',
+      reserveSub: 'اكتمل عدد المقاعد، فقد تكون احتياط لعدم كفاية المقاعد.',
+      fullNotice: 'اكتمل عدد المقاعد. التسجيل الآن يكون احتياط لعدم كفاية المقاعد.',
       again: 'تسجيل شخص آخر',
       details: 'تفاصيل الندوة',
       demo: 'وضع تجريبي: البيانات تنحفظ بهذا المتصفح فقط لحد ما يتربط جدول Google.',
@@ -99,6 +104,11 @@
       dupTitle: 'You are already registered',
       doneSub: 'Keep a screenshot of this card and show it at the entrance.',
       cardLabel: 'Attendance card',
+      reserveLabel: 'Reserve',
+      seqLabel: 'Your number',
+      reserveTitle: 'You are registered as a reserve',
+      reserveSub: 'All seats are taken, so you may be a reserve because there are not enough seats.',
+      fullNotice: 'All seats are taken. New registrations are on the reserve list.',
       again: 'Register someone else',
       details: 'Seminar details',
       demo: 'Demo mode: entries are kept in this browser only until the Google Sheet is connected.',
@@ -183,13 +193,19 @@
   const jset = (k, v) => store.set(k, JSON.stringify(v));
   const withOpen = (f) => {
     const st = (f.status || 'auto').toLowerCase();
-    return Object.assign({}, f, { status: st, open: st === 'open' || (st !== 'closed' && (!f.deadline || todayBaghdad() <= f.deadline)) });
+    const capacity = Math.max(0, parseInt(f.capacity, 10) || 0);
+    return Object.assign({}, f, { status: st, capacity: capacity, full: capacity > 0 && demoRows(f.slug).length >= capacity, open: st === 'open' || (st !== 'closed' && (!f.deadline || todayBaghdad() <= f.deadline)) });
   };
   const demoFormsRaw = () => jget('demo-forms', null) || (C.demoForms || []).map((f) => Object.assign({ status: 'auto' }, f));
   const demoForms = () => demoFormsRaw().map(withOpen);
   const demoSettings = () => Object.assign({}, S, jget('demo-settings', {}));
   const demoRows = (slug) => jget('demo-' + slug, []);
-  const toReg = (r) => ({ time: r[0], code: r[1], name: r[2], work: r[3], phone: r[4], email: r[5], checkedIn: r[6] || '' });
+  const seqOf = (r, i) => parseInt(r[7], 10) || (i + 1);
+  const regsOf = (form, rows) => rows
+    .map((r, i) => ({ time: r[0], code: r[1], name: r[2], work: r[3], phone: r[4], email: r[5], checkedIn: r[6] || '', seq: seqOf(r, i) }))
+    .sort((a, b) => a.seq - b.seq)
+    .map((x, i) => Object.assign(x, { rank: i + 1, reserve: form.capacity > 0 && i + 1 > form.capacity }));
+  const regOf = (form, rows, code) => regsOf(form, rows).find((x) => x.code === code);
   const validEmail = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e || '');
   function person(p) {
     const o = { name: String(p.name || '').trim(), work: String(p.work || '').trim(), email: String(p.email || '').trim(), phone: normPhone(p.phone) };
@@ -197,14 +213,16 @@
   }
   function demoAdd(form, o) {
     const rows = demoRows(form.slug);
-    const hit = rows.find((r) => r[4] === o.phone);
-    if (hit) return { ok: true, duplicate: true, code: hit[1], name: hit[2], work: hit[3] };
+    const hit = regsOf(form, rows).find((x) => x.phone === o.phone);
+    if (hit) return { ok: true, duplicate: true, code: hit.code, name: hit.name, work: hit.work, seq: hit.seq, reserve: hit.reserve };
     let code;
     do { code = (form.codePrefix || 'REG') + '-' + new Date().getFullYear() + '-' + Math.floor(10000 + Math.random() * 90000); }
     while (rows.some((r) => r[1] === code));
-    rows.push([nowBaghdad(), code, o.name, o.work, o.phone, o.email, '']);
+    const seq = rows.reduce((m, r, i) => Math.max(m, seqOf(r, i)), 0) + 1;
+    const reserve = form.capacity > 0 && rows.length >= form.capacity;
+    rows.push([nowBaghdad(), code, o.name, o.work, o.phone, o.email, '', seq]);
     jset('demo-' + form.slug, rows);
-    return { ok: true, code: code, name: o.name, work: o.work };
+    return { ok: true, code: code, name: o.name, work: o.work, seq: seq, reserve: reserve };
   }
   function demoApi(p) {
     const forms = demoForms();
@@ -222,7 +240,7 @@
     switch (p.action) {
       case 'auth': return { ok: true };
       case 'forms.list':
-        return { ok: true, forms: forms.map((f) => { const r = rowsOf(f.slug); return Object.assign({}, f, { registered: r.length, attended: r.filter((x) => x[6]).length }); }) };
+        return { ok: true, forms: forms.map((f) => { const r = regsOf(f, rowsOf(f.slug)); return Object.assign({}, f, { registered: r.length, attended: r.filter((x) => x.checkedIn).length, reserve: r.filter((x) => x.reserve).length }); }) };
       case 'forms.save': {
         const f = p.form || {};
         if (!/^[A-Za-z0-9][A-Za-z0-9-]{1,59}$/.test(f.slug || '')) return { ok: false, error: 'bad_slug' };
@@ -232,7 +250,7 @@
         const i = raw.findIndex((x) => x.slug === f.slug);
         if (p.isNew && i > -1) return { ok: false, error: 'slug_taken' };
         if (!p.isNew && i === -1) return { ok: false, error: 'no_form' };
-        const clean = { slug: f.slug, title: String(f.title).trim(), subtitle: f.subtitle || '', deadline: f.deadline || '', status: ['open', 'closed', 'auto'].includes(f.status) ? f.status : 'auto', when: f.when || '', where: f.where || '', details: f.details || '', codePrefix: (String(f.codePrefix || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12)) || 'REG' };
+        const clean = { slug: f.slug, title: String(f.title).trim(), subtitle: f.subtitle || '', deadline: f.deadline || '', status: ['open', 'closed', 'auto'].includes(f.status) ? f.status : 'auto', when: f.when || '', where: f.where || '', details: f.details || '', codePrefix: (String(f.codePrefix || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12)) || 'REG', capacity: Math.max(0, parseInt(f.capacity, 10) || 0) };
         if (i > -1) raw[i] = clean; else raw.push(clean);
         jset('demo-forms', raw);
         return { ok: true, form: withOpen(clean) };
@@ -248,14 +266,14 @@
     if (!form) return { ok: false, error: 'no_form' };
     const rows = rowsOf(form.slug);
     switch (p.action) {
-      case 'regs.list': return { ok: true, regs: rows.map(toReg) };
+      case 'regs.list': return { ok: true, capacity: form.capacity, regs: regsOf(form, rows) };
       case 'regs.add': { const o = person(p); return o ? demoAdd(form, o) : { ok: false, error: 'missing' }; }
       case 'regs.update': {
         const o = person(p); if (!o) return { ok: false, error: 'missing' };
         const i = idx(rows); if (i === -1) return { ok: false, error: 'not_found' };
         if (rows.some((r, j) => j !== i && r[4] === o.phone)) return { ok: false, error: 'phone_taken' };
-        rows[i] = [rows[i][0], rows[i][1], o.name, o.work, o.phone, o.email, rows[i][6] || ''];
-        jset('demo-' + form.slug, rows); return { ok: true, reg: toReg(rows[i]) };
+        rows[i] = [rows[i][0], rows[i][1], o.name, o.work, o.phone, o.email, rows[i][6] || '', seqOf(rows[i], i)];
+        jset('demo-' + form.slug, rows); return { ok: true, reg: regOf(form, rows, rows[i][1]) };
       }
       case 'regs.delete': {
         const i = idx(rows); if (i === -1) return { ok: false, error: 'not_found' };
@@ -264,9 +282,9 @@
       case 'checkin': {
         const i = idx(rows); if (i === -1) return { ok: false, error: 'not_found' };
         if (p.undo) rows[i][6] = '';
-        else if (rows[i][6]) return { ok: true, already: true, reg: toReg(rows[i]) };
+        else if (rows[i][6]) return { ok: true, already: true, reg: regOf(form, rows, rows[i][1]) };
         else rows[i][6] = nowBaghdad();
-        jset('demo-' + form.slug, rows); return { ok: true, reg: toReg(rows[i]) };
+        jset('demo-' + form.slug, rows); return { ok: true, reg: regOf(form, rows, rows[i][1]) };
       }
     }
     return { ok: false, error: 'unknown_action' };

@@ -8,10 +8,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;600;700&family=Readex+Pro:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="assets/styles.css?v=7">
-<link rel="stylesheet" href="assets/admin.css?v=7">
-<script src="config.js?v=7"></script>
-<script src="assets/common.js?v=7"></script>
+<link rel="stylesheet" href="assets/styles.css?v=8">
+<link rel="stylesheet" href="assets/admin.css?v=8">
+<script src="config.js?v=8"></script>
+<script src="assets/common.js?v=8"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body class="admin">
@@ -103,6 +103,11 @@
                 <input id="fe-when" maxlength="300">
               </div>
               <div class="field">
+                <label for="fe-capacity" data-i18n="a_fCapacity">عدد المقاعد</label>
+                <input id="fe-capacity" type="number" inputmode="numeric" min="0" step="1" class="ltr" aria-describedby="fe-cap-hint">
+                <span class="hint" id="fe-cap-hint" data-i18n="a_fCapacityHint"></span>
+              </div>
+              <div class="field">
                 <label for="fe-prefix" data-i18n="a_fPrefix">بداية رمز البطاقة</label>
                 <input id="fe-prefix" class="ltr" maxlength="12">
               </div>
@@ -151,17 +156,14 @@
             <h2 id="repTitle"></h2>
             <span><span data-i18n="reportDate"></span>: <span id="repDate"></span></span>
           </div>
-          <div class="tiles">
-            <div class="tile"><span class="num" id="stReg">—</span><span data-i18n="a_registered">مسجّل</span></div>
-            <div class="tile ok"><span class="num" id="stIn">—</span><span data-i18n="a_attended">حضر</span></div>
-            <div class="tile"><span class="num" id="stOut">—</span><span data-i18n="a_absent">لم يحضر</span></div>
-          </div>
+          <div class="tiles five" id="regsTiles"></div>
           <div class="toolbar no-print">
             <input id="regsSearch" type="search" data-i18n-ph="search" aria-label="search">
             <div class="seg" id="regsFilter" role="radiogroup" aria-label="filter">
               <button type="button" role="radio" data-v="all" data-i18n="a_all">الكل</button>
               <button type="button" role="radio" data-v="in" data-i18n="a_attended">حضر</button>
               <button type="button" role="radio" data-v="out" data-i18n="a_absent">لم يحضر</button>
+              <button type="button" role="radio" data-v="reserve" data-i18n="reserveLabel">احتياط</button>
             </div>
           </div>
           <div class="row start no-print">
@@ -189,7 +191,8 @@
           <div class="tablewrap">
             <table>
               <thead><tr>
-                <th>#</th>
+                <th data-i18n="a_seq">التسلسل</th>
+                <th data-i18n="a_seatStatus">المقعد</th>
                 <th data-i18n="colCode"></th>
                 <th data-i18n="name"></th>
                 <th data-i18n="work"></th>
@@ -282,6 +285,6 @@
 </main>
 
 <footer class="site-footer gutter no-print" id="siteFooter"></footer>
-<script src="assets/admin.js?v=7"></script>
+<script src="assets/admin.js?v=8"></script>
 </body>
 </html>

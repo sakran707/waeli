@@ -7,9 +7,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;600;700&family=Readex+Pro:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="assets/styles.css?v=7">
-<script src="config.js?v=7"></script>
-<script src="assets/common.js?v=7"></script>
+<link rel="stylesheet" href="assets/styles.css?v=8">
+<script src="config.js?v=8"></script>
+<script src="assets/common.js?v=8"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
@@ -35,6 +35,8 @@
       <p class="notice warn" id="demoNote" data-i18n="demo" hidden></p>
       <p class="notice err" id="loadErr" hidden></p>
       <p class="muted" id="loading" data-i18n="loading">جاري التحميل…</p>
+
+      <p class="notice warn" id="fullNote" data-i18n="fullNotice" hidden></p>
 
       <!-- Open: the form -->
       <section class="card" id="formCard" hidden>
@@ -88,14 +90,15 @@
         <div class="done">
           <div class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
           <h2 id="doneTitle"></h2>
-          <p data-i18n="doneSub"></p>
+          <p id="doneSub"></p>
         </div>
         <article class="ticket">
           <div class="ticket-head"><img id="tLogo" alt="" hidden><span id="tOrg"></span></div>
           <div class="ticket-body">
             <h3 id="tTitle"></h3>
             <p class="ticket-when" id="tWhen"></p>
-            <span class="badge" data-i18n="cardLabel">بطاقة حضور</span>
+            <span class="badge" id="tBadge"></span>
+            <div class="seq" id="tSeqBox"><span data-i18n="seqLabel">تسلسلك</span><b id="tSeq"></b></div>
             <p class="ticket-name" id="tName"></p>
             <p class="ticket-work" id="tWork"></p>
             <div class="qr" id="tQR"></div>
@@ -151,13 +154,20 @@
   function showView() {
     const open = form && form.open;
     $('formCard').hidden = !(form && open && !pass);
+    $('fullNote').hidden = !(form && open && !pass && form.full);
     $('closedCard').hidden = !(form && !open && !pass);
     $('doneCard').hidden = !pass;
   }
 
   function renderPass() {
     if (!pass || !form) return;
-    $('doneTitle').textContent = App.t(pass.duplicate ? 'dupTitle' : 'doneTitle');
+    $('doneTitle').textContent = App.t(pass.duplicate ? 'dupTitle' : (pass.reserve ? 'reserveTitle' : 'doneTitle'));
+    $('doneSub').textContent = App.t(pass.reserve ? 'reserveSub' : 'doneSub');
+    $('tBadge').textContent = App.t(pass.reserve ? 'reserveLabel' : 'cardLabel');
+    $('tBadge').classList.toggle('is-reserve', !!pass.reserve);
+    document.querySelector('.done').classList.toggle('is-reserve', !!pass.reserve);
+    $('tSeq').textContent = pass.seq || '';
+    $('tSeqBox').hidden = !pass.seq;
     $('tOrg').textContent = App.orgName();
     const logo = App.safeUrl(App.settings.logo_url);
     if (logo) { $('tLogo').src = logo; $('tLogo').hidden = false; }
@@ -210,8 +220,8 @@
       });
       if (res && res.error === 'closed') { form.open = false; render(); return; }
       if (!res || !res.ok) throw new Error((res && res.error) || 'server');
-      pass = { code: res.code, name: res.name, work: res.work, duplicate: !!res.duplicate };
-      App.store.set(passKey, JSON.stringify({ code: pass.code, name: pass.name, work: pass.work }));
+      pass = { code: res.code, name: res.name, work: res.work, seq: res.seq, reserve: !!res.reserve, duplicate: !!res.duplicate };
+      App.store.set(passKey, JSON.stringify({ code: pass.code, name: pass.name, work: pass.work, seq: pass.seq, reserve: pass.reserve }));
       $('regForm').reset();
       render();
       window.scrollTo({ top: 0, behavior: 'smooth' });

@@ -23,6 +23,14 @@
       a_fWhen: 'الوقت (على البطاقة)',
       a_fWhere: 'المكان (على البطاقة)',
       a_fPrefix: 'بداية رمز البطاقة',
+      a_fCapacity: 'عدد المقاعد',
+      a_fCapacityHint: 'فارغ أو صفر = بدون حد. اللي يسجلون بعد اكتمال العدد ينحسبون احتياط.',
+      a_seats: 'المقاعد',
+      a_left: 'المتبقي',
+      a_confirmed: 'مؤكد',
+      a_seq: 'التسلسل',
+      a_seatStatus: 'المقعد',
+      a_noLimit: 'بدون حد',
       a_fDetails: 'تفاصيل الإعلان',
       a_save: 'حفظ',
       a_saved: 'تم الحفظ',
@@ -108,6 +116,14 @@
       a_fWhen: 'Time (on the card)',
       a_fWhere: 'Place (on the card)',
       a_fPrefix: 'Card code prefix',
+      a_fCapacity: 'Seats',
+      a_fCapacityHint: 'Empty or zero = no limit. People who register after the seats fill up are on the reserve list.',
+      a_seats: 'Seats',
+      a_left: 'Left',
+      a_confirmed: 'Confirmed',
+      a_seq: 'No.',
+      a_seatStatus: 'Seat',
+      a_noLimit: 'No limit',
       a_fDetails: 'Announcement details',
       a_save: 'Save',
       a_saved: 'Saved',
@@ -175,11 +191,8 @@
 
   const $ = (id) => document.getElementById(id);
   const t = App.t;
-  const ss = {
-    get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } },
-    set(k, v) { try { sessionStorage.setItem(k, v); } catch (e) { /* ignore */ } },
-    del(k) { try { sessionStorage.removeItem(k); } catch (e) { /* ignore */ } }
-  };
+  // Kept on this device until "Sign out", so the admin signs in once.
+  const ss = App.store;
 
   let key = ss.get('admin-key') || '';
   let forms = [];
@@ -325,6 +338,30 @@
     });
   }
 
+  // Numbers block: registered / seats / left / reserve / attended.
+  function statTiles(f, mini) {
+    const box = document.createElement('div');
+    box.className = mini ? 'mini' : 'tiles five';
+    const cap = f.capacity || 0;
+    const reg = f.registered || 0;
+    const items = [
+      ['a_registered', reg, ''],
+      ['a_seats', cap || t('a_noLimit'), ''],
+      ['a_left', cap ? Math.max(0, cap - reg) : '—', cap && reg >= cap ? 'warn' : ''],
+      ['reserveLabel', f.reserve || 0, f.reserve ? 'warn' : ''],
+      ['a_attended', f.attended || 0, 'ok']
+    ];
+    items.forEach(([label, num, cls]) => {
+      const d = document.createElement('div');
+      d.className = 'tile' + (cls ? ' ' + cls : '');
+      const n = document.createElement('span'); n.className = 'num'; n.textContent = num;
+      const l = document.createElement('span'); l.textContent = t(label);
+      d.append(n, l);
+      box.appendChild(d);
+    });
+    return box;
+  }
+
   function renderForms() {
     $('formsList').hidden = editing !== null;
     $('formEditor').hidden = editing === null;
@@ -344,13 +381,10 @@
       if (f.subtitle) { const s = document.createElement('p'); s.className = 'sub'; s.textContent = f.subtitle; li.appendChild(s); }
       const meta = document.createElement('div'); meta.className = 'meta';
       meta.appendChild(App.statusLine(f));
-      const counts = document.createElement('span');
-      counts.innerHTML = '<span></span>: <b></b> · <span></span>: <b></b>';
-      counts.children[0].textContent = t('a_registered'); counts.children[1].textContent = f.registered ?? 0;
-      counts.children[2].textContent = t('a_attended'); counts.children[3].textContent = f.attended ?? 0;
       const slug = document.createElement('span'); slug.className = 'slug'; slug.textContent = f.slug;
-      meta.append(counts, slug);
+      meta.append(slug);
       li.appendChild(meta);
+      li.appendChild(statTiles(f, true));
       const row = document.createElement('div'); row.className = 'row';
       const mk = (label, fn, cls) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm' + (cls ? ' ' + cls : ''); b.textContent = t(label); b.addEventListener('click', fn); return b; };
       row.append(
@@ -382,6 +416,7 @@
     $('fe-where').value = f.where || '';
     $('fe-details').value = f.details || '';
     $('fe-prefix').value = slug ? (f.codePrefix || '') : '';
+    $('fe-capacity').value = f.capacity ? f.capacity : '';
     $('feDelete').hidden = !slug;
     $('feErr').hidden = true;
     renderForms();
@@ -407,7 +442,8 @@
       when: $('fe-when').value.trim(),
       where: $('fe-where').value.trim(),
       details: $('fe-details').value,
-      codePrefix: $('fe-prefix').value.trim()
+      codePrefix: $('fe-prefix').value.trim(),
+      capacity: $('fe-capacity').value.trim()
     };
     if (!form.title) { showErr($('feErr'), t('e_missing')); $('fe-title').focus(); return; }
     if (!/^[A-Za-z0-9][A-Za-z0-9-]{1,59}$/.test(form.slug)) { showErr($('feErr'), t('e_bad_slug')); $('fe-slug').focus(); return; }
@@ -487,10 +523,9 @@
 
   function renderRegs() {
     const f = forms.find((x) => x.slug === regsSlug);
-    const inCount = regs.filter((r) => r.checkedIn).length;
-    $('stReg').textContent = regs.length;
-    $('stIn').textContent = inCount;
-    $('stOut').textContent = regs.length - inCount;
+    if (f) { f.registered = regs.length; f.attended = regs.filter((x) => x.checkedIn).length; f.reserve = regs.filter((x) => x.reserve).length; }
+    const tiles = $('regsTiles');
+    tiles.replaceWith(Object.assign(statTiles(f || { registered: regs.length, attended: 0, reserve: 0, capacity: 0 }, false), { id: 'regsTiles' }));
     $('repOrg').textContent = App.orgName();
     $('repTitle').textContent = t('reportFor') + ' — ' + (f ? f.title : '');
     setSeg($('regsFilter'), filter);
@@ -502,13 +537,20 @@
     regs.forEach((r, i) => {
       if (filter === 'in' && !r.checkedIn) return;
       if (filter === 'out' && r.checkedIn) return;
+      if (filter === 'reserve' && !r.reserve) return;
       if (q && ![r.code, r.name, r.work, r.phone, r.email].join(' ').toLowerCase().includes(q)) return;
       shown++;
       const tr = document.createElement('tr');
-      [i + 1, r.code, r.name, r.work, r.phone, r.email, r.time].forEach((v, c) => {
+      const tdSeq = document.createElement('td'); tdSeq.textContent = r.seq; tdSeq.className = 'ltr';
+      const tdSeat = document.createElement('td');
+      const seat = document.createElement('span'); seat.className = 'seat' + (r.reserve ? ' reserve' : '');
+      seat.textContent = t(r.reserve ? 'reserveLabel' : 'a_confirmed');
+      tdSeat.appendChild(seat);
+      tr.append(tdSeq, tdSeat);
+      [r.code, r.name, r.work, r.phone, r.email, r.time].forEach((v, c) => {
         const td = document.createElement('td');
         td.textContent = v === '' || v == null ? '—' : v;
-        if (c === 1 || c >= 4) td.className = 'ltr';
+        if (c === 0 || c >= 3) td.className = 'ltr';
         tr.appendChild(td);
       });
       const tdIn = document.createElement('td');
@@ -596,9 +638,7 @@
   async function deleteReg(r) {
     try {
       await call('regs.delete', { form: regsSlug, code: r.code });
-      regs = regs.filter((x) => x.code !== r.code);
-      bumpCounts();
-      renderRegs();
+      await loadRegs(); // ranks shift: the first reserve may now have a seat
       toast(t('a_regDeleted'));
     } catch (err) { toast(errMsg(err)); }
   }
@@ -614,8 +654,8 @@
     return '"' + s.replace(/"/g, '""') + '"';
   }
   $('csvBtn').addEventListener('click', () => {
-    const head = ['#', t('colCode'), t('name'), t('work'), t('phone'), t('email'), t('colTime'), t('a_attendance')];
-    const lines = [head].concat(regs.map((r, i) => [i + 1, r.code, r.name, r.work, r.phone, r.email, r.time, r.checkedIn]));
+    const head = [t('a_seq'), t('a_seatStatus'), t('colCode'), t('name'), t('work'), t('phone'), t('email'), t('colTime'), t('a_attendance')];
+    const lines = [head].concat(regs.map((r) => [r.seq, t(r.reserve ? 'reserveLabel' : 'a_confirmed'), r.code, r.name, r.work, r.phone, r.email, r.time, r.checkedIn]));
     const csv = '﻿' + lines.map((l) => l.map(csvCell).join(',')).join('\r\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
@@ -658,7 +698,7 @@
     $('drTitle').textContent = title;
     $('drName').textContent = reg ? reg.name : '';
     $('drName').hidden = !reg;
-    $('drMeta').textContent = reg ? [reg.work, reg.code, reg.checkedIn ? t('a_inAt') + ': ' + reg.checkedIn.slice(11) : ''].filter(Boolean).join(' · ') : '';
+    $('drMeta').textContent = reg ? [t('a_seq') + ' ' + reg.seq, reg.reserve ? t('reserveLabel') : '', reg.work, reg.code, reg.checkedIn ? t('a_inAt') + ': ' + reg.checkedIn.slice(11) : ''].filter(Boolean).join(' · ') : '';
     $('drMeta').hidden = !reg;
     $('drUndo').hidden = kind !== 'ok';
     box.hidden = false;
