@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>لوحة المنظّم</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="assets/styles.css">
+<script src="config.js"></script>
+<script src="assets/common.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body data-page="admin">
+<main class="wrap wide">
+  <div class="topbar">
+    <span class="brand" data-i18n="adminTitle">لوحة المنظّم</span>
+    <button type="button" class="lang" id="langBtn" data-i18n="langBtn">English</button>
+  </div>
+
+  <header class="event">
+    <span class="org" data-sem="organizer"></span>
+    <h1 data-sem="title"></h1>
+    <div class="meta">
+      <span class="chip"><span data-sem="date"></span></span>
+      <span class="chip"><span data-sem="place"></span></span>
+    </div>
+  </header>
+
+  <p class="notice warn" id="demoNote" data-i18n="demo" hidden></p>
+
+  <div class="grid2">
+    <section class="card qrcard qrbox" aria-labelledby="qrTitle">
+      <div>
+        <h2 id="qrTitle" data-i18n="qrTitle">رمز التسجيل</h2>
+        <p class="sub" data-i18n="qrSub"></p>
+      </div>
+      <div class="qr" id="regQR"></div>
+      <p class="link" id="regLink"></p>
+      <div class="row">
+        <button type="button" class="btn" id="copyBtn" data-i18n="copy">نسخ الرابط</button>
+        <a class="btn" id="openLink" target="_blank" rel="noopener" data-i18n="open">فتح صفحة التسجيل</a>
+      </div>
+    </section>
+
+    <div style="display:grid;gap:20px;min-width:0">
+      <section class="card" aria-live="polite">
+        <div class="print-only">
+          <strong data-i18n="reportFor"></strong> — <span data-sem="title"></span><br>
+          <span data-i18n="reportDate"></span>: <span id="printDate"></span>
+        </div>
+        <div class="stat">
+          <span class="num" id="count">—</span>
+          <span class="lbl" data-i18n="total">مسجّل لحد الآن</span>
+        </div>
+        <div class="toolbar no-print" style="margin-top:8px">
+          <span class="updated"><span data-i18n="updated"></span>: <span id="updatedAt">—</span></span>
+          <button type="button" class="btn" id="refreshBtn" data-i18n="refresh">تحديث</button>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="listTitle" style="min-width:0">
+        <h2 id="listTitle" data-i18n="listTitle">قائمة الحضور</h2>
+        <form id="keyForm" class="no-print" novalidate>
+          <p class="sub" data-i18n="listSub"></p>
+          <div class="keyrow">
+            <div class="field">
+              <label for="f-key" data-i18n="key">مفتاح المنظّم</label>
+              <input id="f-key" type="password" autocomplete="current-password" class="ltr">
+            </div>
+            <button type="submit" class="btn primary" id="showBtn" data-i18n="show" style="align-self:end">عرض القائمة</button>
+          </div>
+          <p class="notice err" id="keyErr" role="alert" hidden></p>
+        </form>
+
+        <div id="listArea" hidden>
+          <div class="toolbar no-print">
+            <input id="f-search" type="search" data-i18n-ph="search" aria-label="search">
+            <div class="row">
+              <button type="button" class="btn" id="csvBtn" data-i18n="csv">تنزيل CSV</button>
+              <button type="button" class="btn" id="printBtn" data-i18n="print">طباعة التقرير</button>
+            </div>
+          </div>
+          <div class="tablewrap">
+            <table>
+              <thead><tr>
+                <th>#</th>
+                <th data-i18n="colCode"></th>
+                <th data-i18n="colName"></th>
+                <th data-i18n="colOrg"></th>
+                <th data-i18n="colJob"></th>
+                <th data-i18n="colPhone"></th>
+                <th data-i18n="colEmail"></th>
+                <th data-i18n="colTime"></th>
+              </tr></thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+          <p class="empty" id="emptyNote" hidden></p>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const regUrl = new URL('index.html', location.href).href;
+  let rows = [];
+  let adminKey = '';
+
+  // QR + link
+  $('regLink').textContent = regUrl;
+  $('openLink').href = regUrl;
+  App.drawQR($('regQR'), regUrl, 232);
+
+  $('copyBtn').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(regUrl);
+    } catch (e) {
+      const r = document.createRange(); r.selectNodeContents($('regLink'));
+      const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+      return;
+    }
+    $('copyBtn').textContent = App.t('copied');
+    setTimeout(() => { $('copyBtn').textContent = App.t('copy'); }, 1500);
+  });
+
+  // Live count
+  function stamp() { return new Date().toLocaleTimeString(App.lang === 'ar' ? 'ar-IQ' : 'en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }); }
+  async function refreshCount() {
+    try {
+      const res = await App.getCount();
+      if (res && res.ok) { $('count').textContent = res.count; $('updatedAt').textContent = stamp(); }
+    } catch (e) { /* keep last value */ }
+  }
+  async function refreshAll() {
+    if (adminKey) await loadList(); else await refreshCount();
+  }
+  $('refreshBtn').addEventListener('click', refreshAll);
+  setInterval(() => { if (!document.hidden) refreshAll(); }, 20000);
+
+  // List
+  async function loadList() {
+    const res = await App.api({ action: 'list', key: adminKey });
+    if (!res || !res.ok) throw new Error((res && res.error) || 'server');
+    rows = res.rows || [];
+    $('count').textContent = rows.length;
+    $('updatedAt').textContent = stamp();
+    render();
+  }
+
+  function render() {
+    const q = App.asciiDigits($('f-search').value).trim().toLowerCase();
+    const list = q ? rows.filter((r) => r.join(' ').toLowerCase().includes(q)) : rows;
+    const tb = $('rows');
+    tb.textContent = '';
+    list.forEach((r) => {
+      const tr = document.createElement('tr');
+      // Sheet columns: Timestamp, Code, Name, Org, Job, Phone, Email
+      const cells = [rows.indexOf(r) + 1, r[1], r[2], r[3], r[4], r[5], r[6], r[0]];
+      cells.forEach((v, i) => {
+        const td = document.createElement('td');
+        td.textContent = v == null || v === '' ? '—' : v;
+        if (i === 1 || i === 5 || i === 6 || i === 7) td.className = 'ltr';
+        tr.appendChild(td);
+      });
+      tb.appendChild(tr);
+    });
+    const note = $('emptyNote');
+    note.hidden = list.length > 0;
+    note.textContent = App.t(rows.length ? 'noMatch' : 'empty');
+  }
+  $('f-search').addEventListener('input', render);
+
+  $('keyForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    $('keyErr').hidden = true;
+    adminKey = $('f-key').value;
+    $('showBtn').disabled = true;
+    try {
+      await loadList();
+      try { sessionStorage.setItem('admin-key', adminKey); } catch (e2) { /* ignore */ }
+      $('keyForm').hidden = true;
+      $('listArea').hidden = false;
+    } catch (err) {
+      adminKey = '';
+      $('keyErr').textContent = App.t(err.message === 'bad_key' ? 'badKey' : (err instanceof TypeError ? 'errNet' : 'errServer'));
+      $('keyErr').hidden = false;
+    } finally {
+      $('showBtn').disabled = false;
+    }
+  });
+
+  function csvCell(v) {
+    let s = String(v == null ? '' : v);
+    if (/^[=+\-@]/.test(s)) s = "'" + s;
+    return '"' + s.replace(/"/g, '""') + '"';
+  }
+  $('csvBtn').addEventListener('click', () => {
+    const head = ['#', 'colCode', 'colName', 'colOrg', 'colJob', 'colPhone', 'colEmail', 'colTime'].map((k) => (k === '#' ? '#' : App.t(k)));
+    const lines = [head].concat(rows.map((r, i) => [i + 1, r[1], r[2], r[3], r[4], r[5], r[6], r[0]]));
+    const csv = '﻿' + lines.map((l) => l.map(csvCell).join(',')).join('\r\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = 'attendance-' + new Date().toISOString().slice(0, 10) + '.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  });
+
+  $('printBtn').addEventListener('click', () => {
+    $('printDate').textContent = new Date().toLocaleString(App.lang === 'ar' ? 'ar-IQ' : 'en-GB');
+    window.print();
+  });
+
+  document.addEventListener('langchange', () => { if (rows.length || adminKey) render(); });
+
+  // Restore the key for this tab only.
+  document.addEventListener('DOMContentLoaded', () => {
+    let k = null;
+    try { k = sessionStorage.getItem('admin-key'); } catch (e) { /* ignore */ }
+    if (k) { $('f-key').value = k; $('keyForm').requestSubmit(); } else refreshCount();
+  });
+})();
+</script>
+</body>
+</html>
