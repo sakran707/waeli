@@ -43,6 +43,8 @@
 .field textarea { font: inherit; width: 100%; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); resize: vertical; line-height: 1.8; transition: border-color .15s ease, box-shadow .15s ease; }
 .field textarea:focus { outline: none; border-color: var(--navy); box-shadow: 0 0 0 3px rgba(11, 42, 79, .12); }
 .field input[type="date"] { font: inherit; min-height: 50px; padding: 8px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); width: 100%; }
+.cert-block { border-top: 1px solid var(--line); padding-top: 18px; display: grid; gap: 12px; }
+.cert-block .grid-form { margin-top: 0; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .actions .danger { margin-inline-start: auto; }
 

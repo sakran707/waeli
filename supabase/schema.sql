@@ -51,6 +51,14 @@ create table if not exists public.admin_secret (
   key_hash text not null
 );
 
+-- Participation certificate settings (added later; safe to re-run).
+alter table public.forms add column if not exists cert_open boolean not null default false;
+alter table public.forms add column if not exists cert_title text not null default 'شهادة مشاركة';
+alter table public.forms add column if not exists cert_intro text not null default 'تمنح مؤسسة الوائلي الفكرية هذه الشهادة إلى';
+alter table public.forms add column if not exists cert_body text not null default E'تقديراً لمشاركتكم في\n«{العنوان}»';
+alter table public.forms add column if not exists cert_signer_name text not null default '';
+alter table public.forms add column if not exists cert_signer_title text not null default 'رئيس مؤسسة الوائلي الفكرية';
+
 alter table public.forms         enable row level security;
 alter table public.registrations enable row level security;
 alter table public.settings      enable row level security;
@@ -122,12 +130,22 @@ begin
   if admin then
     j := j || jsonb_build_object(
       'status', f.status, 'codePrefix', f.code_prefix, 'capacity', f.capacity,
+      'certOpen', f.cert_open, 'certTitle', f.cert_title, 'certIntro', f.cert_intro, 'certBody', f.cert_body,
+      'certSignerName', f.cert_signer_name, 'certSignerTitle', f.cert_signer_title,
       'registered', n,
       'attended', (select count(*) from public.registrations where form_slug = f.slug and checked_in is not null),
       'reserve', greatest(0, case when f.capacity > 0 then n - f.capacity else 0 end));
   end if;
   return j;
 end $$;
+
+create or replace function private.cert_json(f public.forms) returns jsonb
+language sql stable as $$
+  select jsonb_build_object(
+    'title', f.cert_title, 'intro', f.cert_intro,
+    'body', replace(f.cert_body, '{العنوان}', regexp_replace(f.title, '\s*\n\s*', ' ', 'g')),
+    'signerName', f.cert_signer_name, 'signerTitle', f.cert_signer_title)
+$$;
 
 create or replace function private.settings_json() returns jsonb
 language sql stable as $$
@@ -224,6 +242,25 @@ begin
     return private.add_reg(f, p);
   end if;
 
+  if action = 'cert' then
+    if coalesce(p->>'preview', '') <> '' then -- admin preview with a sample name
+      if not private.is_admin(p->>'key') then perform pg_sleep(0.3); return jsonb_build_object('ok', false, 'error', 'bad_key'); end if;
+      select * into f from public.forms where slug = p->>'preview' and deleted_at is null;
+      if not found then return jsonb_build_object('ok', false, 'error', 'no_form'); end if;
+      return jsonb_build_object('ok', true, 'name', 'الاسم الثلاثي', 'code', f.code_prefix || '-0000-00000', 'cert', private.cert_json(f));
+    end if;
+    select * into r from public.registrations where code = v_code and phone = private.norm_phone(p->>'phone');
+    if not found then
+      perform pg_sleep(0.5); -- slows down guessing
+      return jsonb_build_object('ok', false, 'error', 'not_found');
+    end if;
+    select * into f from public.forms where slug = r.form_slug and deleted_at is null;
+    if not found then return jsonb_build_object('ok', false, 'error', 'no_form'); end if;
+    if not f.cert_open then return jsonb_build_object('ok', false, 'error', 'not_open'); end if;
+    if r.checked_in is null then return jsonb_build_object('ok', false, 'error', 'not_attended'); end if;
+    return jsonb_build_object('ok', true, 'name', r.name, 'code', r.code, 'cert', private.cert_json(f));
+  end if;
+
   -- Admin
   if not private.is_admin(p->>'key') then
     perform pg_sleep(0.3); -- slows down key guessing
@@ -257,6 +294,15 @@ begin
               private.clean(ff->>'when', 300), private.clean(ff->>'where', 300), left(coalesce(ff->>'details', ''), 8000),
               coalesce(nullif(left(regexp_replace(upper(coalesce(ff->>'codePrefix', '')), '[^A-Z0-9]', '', 'g'), 12), ''), 'REG'),
               v_cap);
+      -- certificate fields keep their defaults unless given
+      update public.forms set
+        cert_open = coalesce((ff->>'certOpen')::boolean, cert_open),
+        cert_title = coalesce(nullif(private.clean(ff->>'certTitle', 120), ''), cert_title),
+        cert_intro = coalesce(nullif(private.clean(ff->>'certIntro', 300), ''), cert_intro),
+        cert_body = coalesce(nullif(left(btrim(coalesce(ff->>'certBody', '')), 1000), ''), cert_body),
+        cert_signer_name = coalesce(private.clean(ff->>'certSignerName', 120), cert_signer_name),
+        cert_signer_title = coalesce(nullif(private.clean(ff->>'certSignerTitle', 160), ''), cert_signer_title)
+      where slug = v_slug;
     else
       update public.forms set
         title = private.clean(ff->>'title', 300),
@@ -266,7 +312,13 @@ begin
         when_text = private.clean(ff->>'when', 300),
         where_text = private.clean(ff->>'where', 300),
         details = left(coalesce(ff->>'details', ''), 8000),
-        capacity = v_cap
+        capacity = v_cap,
+        cert_open = coalesce((ff->>'certOpen')::boolean, cert_open),
+        cert_title = coalesce(nullif(private.clean(ff->>'certTitle', 120), ''), cert_title),
+        cert_intro = coalesce(nullif(private.clean(ff->>'certIntro', 300), ''), cert_intro),
+        cert_body = coalesce(nullif(left(btrim(coalesce(ff->>'certBody', '')), 1000), ''), cert_body),
+        cert_signer_name = case when ff ? 'certSignerName' then private.clean(ff->>'certSignerName', 120) else cert_signer_name end,
+        cert_signer_title = coalesce(nullif(private.clean(ff->>'certSignerTitle', 160), ''), cert_signer_title)
       where slug = v_slug and deleted_at is null;
       if not found then return jsonb_build_object('ok', false, 'error', 'no_form'); end if;
     end if;
@@ -355,7 +407,7 @@ grant execute on function public.api(jsonb) to anon, authenticated;
 
 insert into public.settings (key, value) values
   ('org_ar', 'مؤسسة الوائلي الفكرية'),
-  ('org_en', 'Al-Waeli Intellectual Foundation'),
+  ('org_en', 'Al-Waely Intellectual Foundation'),
   ('logo_url', ''),
   ('home_url', '')
 on conflict (key) do nothing;
@@ -374,3 +426,7 @@ values (
   'WAELI'
 )
 on conflict (slug) do nothing;
+
+-- Spelling as on the foundation's logo (only replaces the earlier default).
+update public.settings set value = 'Al-Waely Intellectual Foundation'
+where key = 'org_en' and value = 'Al-Waeli Intellectual Foundation';

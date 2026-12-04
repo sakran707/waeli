@@ -45,6 +45,16 @@
       fullNotice: 'اكتمل عدد المقاعد، والتسجيل الآن ضمن الاحتياط لعدم كفاية المقاعد.',
       again: 'تسجيل شخص آخر',
       saveCard: 'حفظ البطاقة',
+      getCert: 'شهادة المشاركة',
+      certPage: 'شهادة المشاركة',
+      certLead: 'أدخل رقم هاتفك ورمز بطاقتك لعرض شهادتك.',
+      cardCode: 'رمز البطاقة',
+      showCert: 'عرض الشهادة',
+      downloadCert: 'تنزيل الشهادة',
+      printCert: 'طباعة',
+      certNotFound: 'رقم الهاتف أو رمز البطاقة غير صحيح.',
+      certNotOpen: 'الشهادات غير متاحة بعد.',
+      certNotAttended: 'تُمنح الشهادة لمن سُجّل حضوره في الندوة.',
       details: 'تفاصيل الندوة',
       demo: 'نسخة تجريبية: البيانات تُحفظ في هذا المتصفح فقط.',
       rights: 'جميع الحقوق محفوظة.',
@@ -114,6 +124,16 @@
       fullNotice: 'All seats are taken. New registrations are on the reserve list.',
       again: 'Register someone else',
       saveCard: 'Save card',
+      getCert: 'Participation certificate',
+      certPage: 'Participation certificate',
+      certLead: 'Enter your phone number and card code to see your certificate.',
+      cardCode: 'Card code',
+      showCert: 'Show certificate',
+      downloadCert: 'Download certificate',
+      printCert: 'Print',
+      certNotFound: 'The phone number or card code is not correct.',
+      certNotOpen: 'Certificates are not available yet.',
+      certNotAttended: 'Certificates are given to those whose attendance was recorded.',
       details: 'Seminar details',
       demo: 'Demo mode: entries are kept in this browser only until the Google Sheet is connected.',
       rights: 'All rights reserved.',
@@ -198,6 +218,8 @@
   const withOpen = (f) => {
     const st = (f.status || 'auto').toLowerCase();
     const capacity = Math.max(0, parseInt(f.capacity, 10) || 0);
+    f = Object.assign({ certOpen: false, certTitle: 'شهادة مشاركة', certIntro: 'تمنح مؤسسة الوائلي الفكرية هذه الشهادة إلى',
+      certBody: 'تقديراً لمشاركتكم في\n«{العنوان}»', certSignerName: '', certSignerTitle: 'رئيس مؤسسة الوائلي الفكرية' }, f);
     return Object.assign({}, f, { status: st, capacity: capacity, full: capacity > 0 && demoRows(f.slug).length >= capacity, open: st === 'open' || (st !== 'closed' && (!f.deadline || todayBaghdad() <= f.deadline)) });
   };
   const demoFormsRaw = () => jget('demo-forms', null) || (C.demoForms || []).map((f) => Object.assign({ status: 'auto' }, f));
@@ -238,6 +260,23 @@
       const o = person(p); if (!o) return { ok: false, error: 'missing' };
       return demoAdd(form, o);
     }
+    if (p.action === 'cert') {
+      const certOf = (f) => ({ title: f.certTitle, intro: f.certIntro, body: String(f.certBody).replace('{العنوان}', String(f.title).replace(/\s*\n\s*/g, ' ')), signerName: f.certSignerName, signerTitle: f.certSignerTitle });
+      if (p.preview) {
+        const f = forms.find((x) => x.slug === p.preview);
+        if (!p.key) return { ok: false, error: 'bad_key' };
+        return f ? { ok: true, name: 'الاسم الثلاثي', code: (f.codePrefix || 'REG') + '-0000-00000', cert: certOf(f) } : { ok: false, error: 'no_form' };
+      }
+      const code = String(p.code || '').trim().toUpperCase(), phone = normPhone(p.phone);
+      for (const f of forms) {
+        const reg = regsOf(f, demoRows(f.slug)).find((x) => x.code === code && x.phone === phone);
+        if (!reg) continue;
+        if (!f.certOpen) return { ok: false, error: 'not_open' };
+        if (!reg.checkedIn) return { ok: false, error: 'not_attended' };
+        return { ok: true, name: reg.name, code: reg.code, cert: certOf(f) };
+      }
+      return { ok: false, error: 'not_found' };
+    }
     if (!p.key) return { ok: false, error: 'bad_key' };
     const rowsOf = (slug) => demoRows(slug);
     const idx = (rows) => rows.findIndex((r) => r[1] === String(p.code || '').trim().toUpperCase());
@@ -254,7 +293,9 @@
         const i = raw.findIndex((x) => x.slug === f.slug);
         if (p.isNew && i > -1) return { ok: false, error: 'slug_taken' };
         if (!p.isNew && i === -1) return { ok: false, error: 'no_form' };
-        const clean = { slug: f.slug, title: String(f.title).trim(), subtitle: f.subtitle || '', deadline: f.deadline || '', status: ['open', 'closed', 'auto'].includes(f.status) ? f.status : 'auto', when: f.when || '', where: f.where || '', details: f.details || '', codePrefix: (String(f.codePrefix || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12)) || 'REG', capacity: Math.max(0, parseInt(f.capacity, 10) || 0) };
+        const clean = { slug: f.slug, title: String(f.title).trim(), subtitle: f.subtitle || '', deadline: f.deadline || '', status: ['open', 'closed', 'auto'].includes(f.status) ? f.status : 'auto', when: f.when || '', where: f.where || '', details: f.details || '', codePrefix: (String(f.codePrefix || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12)) || 'REG', capacity: Math.max(0, parseInt(f.capacity, 10) || 0),
+          certOpen: !!f.certOpen, certTitle: f.certTitle, certIntro: f.certIntro, certBody: f.certBody, certSignerName: f.certSignerName || '', certSignerTitle: f.certSignerTitle };
+        Object.keys(clean).forEach((k) => { if (clean[k] === undefined) delete clean[k]; });
         if (i > -1) raw[i] = clean; else raw.push(clean);
         jset('demo-forms', raw);
         return { ok: true, form: withOpen(clean) };
@@ -309,7 +350,11 @@
 
   function applySettings(s) {
     if (!s) return;
-    ['org_ar', 'org_en', 'logo_url', 'home_url'].forEach((k) => { if (s[k] != null && (s[k] !== '' || k !== 'org_ar')) S[k] = s[k]; });
+    ['org_ar', 'org_en', 'logo_url', 'home_url'].forEach((k) => {
+      if (s[k] == null) return;
+      if (s[k] === '' && (k === 'org_ar' || k === 'logo_url')) return; // keep the config.js default
+      S[k] = s[k];
+    });
     chrome(true);
   }
 

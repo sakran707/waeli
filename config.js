@@ -5,9 +5,9 @@ window.SITE_CONFIG = {
   supabaseUrl: 'https://mpoijakbiigjlorltqup.supabase.co',
   supabaseKey: 'sb_publishable_juK48g3ZjHqbZ622oDAjNQ_rJbs0qha',
 
-  org: { ar: 'مؤسسة الوائلي الفكرية', en: 'Al-Waeli Intellectual Foundation' },
+  org: { ar: 'مؤسسة الوائلي الفكرية', en: 'Al-Waely Intellectual Foundation' },
   homeUrl: '',          // the organization's main website; empty hides the "Home" crumb link
-  logo: '',             // e.g. 'assets/logo.png'; empty shows the name only
+  logo: 'assets/logo.jpg', // used when no logo link is set in the admin settings
 
   // Demo only. Mirrors the seed form in supabase/schema.sql.
   demoForms: [

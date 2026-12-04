@@ -16,9 +16,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;600;700&family=Readex+Pro:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="assets/styles.css?v=19">
-<script src="config.js?v=19"></script>
-<script src="assets/common.js?v=19"></script>
+<link rel="stylesheet" href="assets/styles.css?v=20">
+<script src="config.js?v=20"></script>
+<script src="assets/common.js?v=20"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
@@ -117,6 +117,7 @@
         </article>
         <div class="row" style="margin-top:16px">
           <button type="button" class="btn dark" id="saveCardBtn" data-i18n="saveCard">حفظ البطاقة</button>
+          <a class="btn" id="certLink" data-i18n="getCert">شهادة المشاركة</a>
           <button type="button" class="btn" id="againBtn" data-i18n="again">تسجيل شخص آخر</button>
         </div>
       </section>
@@ -184,6 +185,7 @@
     $('tBadge').textContent = App.t(pass.reserve ? 'reserveLabel' : 'cardLabel');
     $('tBadge').classList.toggle('is-reserve', !!pass.reserve);
     document.querySelector('.done').classList.toggle('is-reserve', !!pass.reserve);
+    $('certLink').href = 'certificate?code=' + encodeURIComponent(pass.code || '');
     $('tSeq').textContent = pass.seq || '';
     $('tSeqBox').hidden = !pass.seq;
     $('tOrg').textContent = App.orgName();
@@ -273,8 +275,8 @@
       });
       if (res && res.error === 'closed') { await ready; form.open = false; render(); return; }
       if (!res || !res.ok) throw new Error((res && res.error) || 'server');
-      pass = { code: res.code, name: res.name, work: res.work, seq: res.seq, reserve: !!res.reserve, duplicate: !!res.duplicate };
-      App.store.set(passKey, JSON.stringify({ code: pass.code, name: pass.name, work: pass.work, seq: pass.seq, reserve: pass.reserve }));
+      pass = { code: res.code, name: res.name, work: res.work, seq: res.seq, reserve: !!res.reserve, duplicate: !!res.duplicate, phone: App.normPhone(fields.phone.value) };
+      App.store.set(passKey, JSON.stringify({ code: pass.code, name: pass.name, work: pass.work, seq: pass.seq, reserve: pass.reserve, phone: pass.phone }));
       $('regForm').reset();
       await ready;
       render();

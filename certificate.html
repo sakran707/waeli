@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>شهادة المشاركة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;600;700&family=Readex+Pro:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/styles.css?v=20">
+<script src="config.js?v=20"></script>
+<script src="assets/common.js?v=20"></script>
+<style>
+  .cert-preview { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--card-shadow); background: #fff; }
+  .cert-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+  .cert-actions .btn { min-width: 160px; }
+  #printArea { display: none; }
+  @page { size: A4 landscape; margin: 0; }
+  @media print {
+    body > *:not(#printArea) { display: none !important; }
+    #printArea { display: block !important; }
+    #printArea img { display: block; width: 297mm; height: 210mm; }
+  }
+</style>
+</head>
+<body>
+<header class="site-header gutter" id="siteHeader"></header>
+
+<main>
+  <div class="pagehead gutter">
+    <div class="container">
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <ol>
+          <li data-home hidden><a data-i18n="home">الرئيسية</a></li>
+          <li><a href="./" data-i18n="forms">نماذج التسجيل</a></li>
+          <li><span aria-current="page" data-i18n="certPage">شهادة المشاركة</span></li>
+        </ol>
+      </nav>
+      <h1 data-i18n="certPage">شهادة المشاركة</h1>
+      <p class="lead" data-i18n="certLead"></p>
+    </div>
+  </div>
+
+  <div class="section gutter">
+    <div class="container" style="display:grid;gap:20px">
+      <section class="card" id="askCard">
+        <form id="certForm" novalidate>
+          <div class="field">
+            <label for="c-phone" data-i18n="phone">رقم الهاتف</label>
+            <input id="c-phone" type="tel" class="ltr" inputmode="tel" autocomplete="tel" maxlength="20">
+          </div>
+          <div class="field">
+            <label for="c-code" data-i18n="cardCode">رمز البطاقة</label>
+            <input id="c-code" class="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="30" placeholder="WAELI-2026-12345">
+          </div>
+          <div class="formfoot">
+            <p class="notice err" id="certErr" role="alert" hidden></p>
+            <button type="submit" class="btn primary" id="certBtn" data-i18n="showCert">عرض الشهادة</button>
+          </div>
+        </form>
+      </section>
+
+      <section id="resultCard" class="stack-cert" hidden style="display:grid;gap:16px">
+        <img id="certImg" class="cert-preview" alt="">
+        <div class="cert-actions">
+          <button type="button" class="btn dark" id="dlBtn" data-i18n="downloadCert">تنزيل الشهادة</button>
+          <button type="button" class="btn" id="printBtn" data-i18n="printCert">طباعة</button>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer class="site-footer gutter" id="siteFooter"></footer>
+<div id="printArea"><img id="printImg" alt=""></div>
+
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const params = new URLSearchParams(location.search);
+  const preview = params.get('preview') || '';
+  let blob = null, fileName = 'certificate.png';
+
+  // Prefill from the card saved on this phone at registration.
+  const code0 = (params.get('code') || '').toUpperCase();
+  if (code0) $('c-code').value = code0;
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || k.indexOf('pass-') !== 0) continue;
+      const p = JSON.parse(localStorage.getItem(k) || 'null');
+      if (p && p.code && (!code0 || p.code === code0)) {
+        if (!code0) $('c-code').value = p.code;
+        if (p.phone) $('c-phone').value = p.phone;
+        break;
+      }
+    }
+  } catch (e) { /* ignore */ }
+
+  // ---------- drawing (A4 landscape, ~200 dpi) ----------
+  const C = { teal: '#2b6a5e', green: '#7cc4a0', pale: '#b5dcc8', blue: '#3f8e98', ink: '#13202f', muted: '#5d6876', gold: '#e8b923' };
+  const DISPLAY = '"Noto Kufi Arabic", "Readex Pro", sans-serif';
+  const BODY = '"Readex Pro", "Noto Kufi Arabic", sans-serif';
+
+  function loadImage(src) {
+    return new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
+  }
+
+  function wrap(ctx, text, font, maxW) {
+    ctx.font = font;
+    const out = [];
+    String(text || '').split('\n').forEach((para) => {
+      const words = para.trim().split(/\s+/).filter(Boolean);
+      let line = '';
+      words.forEach((w) => {
+        const t = line ? line + ' ' + w : w;
+        if (ctx.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t;
+      });
+      if (line) out.push(line);
+    });
+    return out;
+  }
+
+  async function draw(data) {
+    try {
+      await Promise.all(['700 110px "Noto Kufi Arabic"', '600 40px "Noto Kufi Arabic"', '400 46px "Readex Pro"', '500 34px "Readex Pro"']
+        .map((f) => document.fonts.load(f)));
+    } catch (e) { /* fallback fonts */ }
+    const W = 2339, H = 1654, cx = W / 2;
+    const cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    const ctx = cv.getContext('2d');
+    ctx.direction = 'rtl'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
+
+    // Corner bands taken from the logo's colours
+    const corner = (flip) => {
+      [[C.pale, 620], [C.green, 460], [C.blue, 300]].forEach(([col, s]) => {
+        ctx.fillStyle = col; ctx.beginPath();
+        if (flip) { ctx.moveTo(W, 0); ctx.lineTo(W - s, 0); ctx.lineTo(W, s * 0.62); }
+        else { ctx.moveTo(0, H); ctx.lineTo(s, H); ctx.lineTo(0, H - s * 0.62); }
+        ctx.closePath(); ctx.fill();
+      });
+    };
+    corner(false); corner(true);
+
+    // Frame
+    ctx.strokeStyle = C.teal; ctx.lineWidth = 10; ctx.strokeRect(80, 80, W - 160, H - 160);
+    ctx.strokeStyle = C.green; ctx.lineWidth = 3; ctx.strokeRect(108, 108, W - 216, H - 216);
+
+    // Logo
+    const logoSrc = App.safeUrl(App.settings.logo_url) || 'assets/logo.jpg';
+    const logo = await loadImage(logoSrc);
+    if (logo) { const lh = 320, lw = lh * logo.width / logo.height; ctx.drawImage(logo, cx - lw / 2, 150, lw, lh); }
+
+    ctx.fillStyle = C.teal; ctx.font = '700 104px ' + DISPLAY; ctx.fillText(data.cert.title, cx, 590);
+    ctx.fillStyle = C.ink; ctx.font = '400 46px ' + BODY; ctx.fillText(data.cert.intro, cx, 715);
+
+    ctx.fillStyle = C.ink; ctx.font = '700 108px ' + DISPLAY; ctx.fillText(data.name, cx, 845);
+    ctx.fillStyle = C.gold; ctx.fillRect(cx - 280, 925, 560, 6);
+
+    let y = 1005;
+    wrap(ctx, data.cert.body, '400 46px ' + BODY, 1750).forEach((ln) => {
+      ctx.fillStyle = C.ink; ctx.font = '400 46px ' + BODY; ctx.fillText(ln, cx, y); y += 74;
+    });
+
+    // Signature (right) and card code (left)
+    const sx = W - 560, sy = H - 330;
+    ctx.strokeStyle = C.muted; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(sx - 270, sy); ctx.lineTo(sx + 270, sy); ctx.stroke();
+    if (data.cert.signerName) { ctx.fillStyle = C.ink; ctx.font = '600 40px ' + DISPLAY; ctx.fillText(data.cert.signerName, sx, sy + 60); }
+    ctx.fillStyle = C.muted; ctx.font = '500 34px ' + BODY;
+    ctx.fillText(data.cert.signerTitle, sx, sy + (data.cert.signerName ? 120 : 60));
+
+    const kx = 560;
+    ctx.fillStyle = C.muted; ctx.font = '500 30px ' + BODY; ctx.fillText(App.t('cardCode'), kx, sy + 20);
+    ctx.direction = 'ltr'; ctx.fillStyle = C.teal; ctx.font = '700 36px ui-monospace, Menlo, Consolas, monospace';
+    ctx.fillText(data.code, kx, sy + 75);
+    return cv;
+  }
+
+  async function show(data) {
+    const cv = await draw(data);
+    blob = await new Promise((r) => cv.toBlob(r, 'image/png'));
+    fileName = 'certificate-' + data.code + '.png';
+    const url = URL.createObjectURL(blob);
+    $('certImg').src = url; $('certImg').alt = data.cert.title + ' ' + data.name;
+    $('printImg').src = url;
+    $('askCard').hidden = !!preview;
+    $('resultCard').hidden = false;
+    $('resultCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function err(key) { $('certErr').textContent = App.t(key); $('certErr').hidden = false; }
+
+  $('certForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    $('certErr').hidden = true;
+    const code = App.asciiDigits($('c-code').value).trim().toUpperCase();
+    const phone = App.normPhone($('c-phone').value);
+    if (!code || phone.replace(/\D/g, '').length < 7) { err('certNotFound'); return; }
+    const btn = $('certBtn'); btn.disabled = true; btn.textContent = App.t('loading');
+    try {
+      const res = await App.api({ action: 'cert', code: code, phone: phone });
+      if (!res || !res.ok) {
+        const m = { not_found: 'certNotFound', not_open: 'certNotOpen', not_attended: 'certNotAttended' };
+        err(m[res && res.error] || 'errServer');
+        return;
+      }
+      await show(res);
+    } catch (e2) {
+      err(e2 instanceof TypeError ? 'errNet' : 'errServer');
+    } finally {
+      btn.disabled = false; btn.textContent = App.t('showCert');
+    }
+  });
+
+  $('dlBtn').addEventListener('click', async () => {
+    if (!blob) return;
+    const file = new File([blob], fileName, { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] }) && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+      try { await navigator.share({ files: [file] }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = fileName;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+  });
+
+  $('printBtn').addEventListener('click', () => window.print());
+
+  document.addEventListener('langchange', () => { document.title = App.t('certPage') + ' | ' + App.orgName(); });
+
+  // Admin preview: certificate?preview=<form-name>, using the key saved on this device.
+  if (preview) {
+    App.api({ action: 'cert', preview: preview, key: App.store.get('admin-key') || '' })
+      .then((res) => { if (res && res.ok) show(res); else err(res && res.error === 'bad_key' ? 'certNotFound' : 'errServer'); })
+      .catch(() => err('errNet'));
+  } else if ($('c-code').value && $('c-phone').value) {
+    // Came from the attendance card with everything filled: show it straight away.
+    $('certForm').requestSubmit();
+  }
+})();
+</script>
+</body>
+</html>

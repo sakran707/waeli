@@ -8,10 +8,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;600;700&family=Readex+Pro:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="assets/styles.css?v=19">
-<link rel="stylesheet" href="assets/admin.css?v=19">
-<script src="config.js?v=19"></script>
-<script src="assets/common.js?v=19"></script>
+<link rel="stylesheet" href="assets/styles.css?v=20">
+<link rel="stylesheet" href="assets/admin.css?v=20">
+<script src="config.js?v=20"></script>
+<script src="assets/common.js?v=20"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body class="admin">
@@ -106,6 +106,23 @@
               <div class="field span2">
                 <label for="fe-details" data-i18n="a_fDetails">تفاصيل الإعلان</label>
                 <textarea id="fe-details" rows="10" maxlength="8000"></textarea>
+              </div>
+              <div class="span2 cert-block">
+                <div class="headrow">
+                  <h3 class="h3" data-i18n="a_certTitle">شهادة المشاركة</h3>
+                  <div class="seg" role="radiogroup" aria-label="certificate" id="fe-certOpen">
+                    <button type="button" role="radio" data-v="1" data-i18n="a_certOn">متاحة</button>
+                    <button type="button" role="radio" data-v="0" data-i18n="a_certOff">غير متاحة</button>
+                  </div>
+                </div>
+                <div class="grid-form">
+                  <div class="field"><label for="fe-certTitle" data-i18n="a_certHeading">عنوان الشهادة</label><input id="fe-certTitle" maxlength="120"></div>
+                  <div class="field"><label for="fe-certIntro" data-i18n="a_certIntro">النص قبل الاسم</label><input id="fe-certIntro" maxlength="300"></div>
+                  <div class="field span2"><label for="fe-certBody" data-i18n="a_certBody">النص بعد الاسم</label><textarea id="fe-certBody" rows="3" maxlength="1000" aria-describedby="fe-certBody-h"></textarea><span class="hint" id="fe-certBody-h" data-i18n="a_certBodyHint"></span></div>
+                  <div class="field"><label for="fe-certSignerName" data-i18n="a_certSignerName">اسم الموقّع</label><input id="fe-certSignerName" maxlength="120"></div>
+                  <div class="field"><label for="fe-certSignerTitle" data-i18n="a_certSignerTitle">منصب الموقّع</label><input id="fe-certSignerTitle" maxlength="160"></div>
+                </div>
+                <div class="row start"><a class="btn sm" id="fe-certPreview" target="_blank" rel="noopener" data-i18n="a_certPreview">معاينة الشهادة</a></div>
               </div>
               <p class="notice err span2" id="feErr" role="alert" hidden></p>
               <div class="actions span2">
@@ -260,6 +277,6 @@
 </main>
 
 <footer class="site-footer gutter no-print" id="siteFooter"></footer>
-<script src="assets/admin.js?v=19"></script>
+<script src="assets/admin.js?v=20"></script>
 </body>
 </html>

@@ -26,6 +26,16 @@
       a_noLimit: 'بدون حد',
       a_of: 'من',
       a_fDetails: 'تفاصيل الإعلان',
+      a_certTitle: 'شهادة المشاركة',
+      a_certOn: 'متاحة',
+      a_certOff: 'غير متاحة',
+      a_certHeading: 'عنوان الشهادة',
+      a_certIntro: 'النص قبل الاسم',
+      a_certBody: 'النص بعد الاسم',
+      a_certBodyHint: '{العنوان} يتبدّل بعنوان النموذج.',
+      a_certSignerName: 'اسم الموقّع',
+      a_certSignerTitle: 'منصب الموقّع',
+      a_certPreview: 'معاينة الشهادة',
       a_save: 'حفظ',
       a_saved: 'تم الحفظ',
       a_cancel: 'إلغاء',
@@ -111,6 +121,16 @@
       a_noLimit: 'No limit',
       a_of: 'of',
       a_fDetails: 'Announcement details',
+      a_certTitle: 'Participation certificate',
+      a_certOn: 'Available',
+      a_certOff: 'Not available',
+      a_certHeading: 'Certificate title',
+      a_certIntro: 'Text before the name',
+      a_certBody: 'Text after the name',
+      a_certBodyHint: '{العنوان} is replaced with the form title.',
+      a_certSignerName: 'Signer name',
+      a_certSignerTitle: 'Signer title',
+      a_certPreview: 'Preview certificate',
       a_save: 'Save',
       a_saved: 'Saved',
       a_cancel: 'Cancel',
@@ -391,6 +411,14 @@
     $('fe-where').value = f.where || '';
     $('fe-details').value = f.details || '';
     $('fe-capacity').value = f.capacity ? f.capacity : '';
+    setSeg($('fe-certOpen'), f.certOpen ? '1' : '0');
+    $('fe-certTitle').value = f.certTitle || 'شهادة مشاركة';
+    $('fe-certIntro').value = f.certIntro || 'تمنح مؤسسة الوائلي الفكرية هذه الشهادة إلى';
+    $('fe-certBody').value = f.certBody || 'تقديراً لمشاركتكم في\n«{العنوان}»';
+    $('fe-certSignerName').value = f.certSignerName || '';
+    $('fe-certSignerTitle').value = f.certSignerTitle || 'رئيس مؤسسة الوائلي الفكرية';
+    $('fe-certPreview').hidden = !slug;
+    if (slug) $('fe-certPreview').href = new URL('certificate?preview=' + encodeURIComponent(slug), new URL('./', location.href)).href;
     $('feDelete').hidden = !slug;
     $('feErr').hidden = true;
     renderForms();
@@ -409,6 +437,7 @@
   $('newFormBtn').addEventListener('click', () => openEditor(''));
   $('feCancel').addEventListener('click', closeEditor);
   $('fe-status').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setSeg($('fe-status'), b.dataset.v); });
+  $('fe-certOpen').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setSeg($('fe-certOpen'), b.dataset.v); });
 
   $('feForm').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -424,7 +453,13 @@
       where: $('fe-where').value.trim(),
       details: $('fe-details').value,
       codePrefix: (forms.find((x) => x.slug === editing) || {}).codePrefix || 'REG',
-      capacity: $('fe-capacity').value.trim()
+      capacity: $('fe-capacity').value.trim(),
+      certOpen: segVal($('fe-certOpen')) === '1',
+      certTitle: $('fe-certTitle').value.trim(),
+      certIntro: $('fe-certIntro').value.trim(),
+      certBody: $('fe-certBody').value.trim(),
+      certSignerName: $('fe-certSignerName').value.trim(),
+      certSignerTitle: $('fe-certSignerTitle').value.trim()
     };
     if (!form.title) { showErr($('feErr'), t('e_missing')); $('fe-title').focus(); return; }
     busy($('feSave'), true);
