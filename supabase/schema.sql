@@ -1,0 +1,375 @@
+-- Registration forms backend for Supabase.
+-- Run this whole file once in Supabase → SQL Editor. Safe to run again.
+--
+-- Everything goes through one function, public.api(p jsonb), called at
+-- POST /rest/v1/rpc/api. Tables are closed to the public key (RLS on, no
+-- policies); the function checks the admin key for admin actions.
+
+create extension if not exists pgcrypto with schema extensions;
+create schema if not exists private;
+
+-- ---------- tables ----------
+
+create table if not exists public.forms (
+  slug        text primary key check (slug ~ '^[A-Za-z0-9][A-Za-z0-9-]{1,59}$'),
+  title       text not null,
+  subtitle    text not null default '',
+  deadline    date,
+  status      text not null default 'auto' check (status in ('auto', 'open', 'closed')),
+  when_text   text not null default '',
+  where_text  text not null default '',
+  details     text not null default '',
+  code_prefix text not null default 'REG',
+  capacity    int  not null default 0 check (capacity >= 0),
+  next_seq    int  not null default 1,
+  deleted_at  timestamptz,
+  created_at  timestamptz not null default now()
+);
+
+create table if not exists public.registrations (
+  id          bigint generated always as identity primary key,
+  form_slug   text not null references public.forms (slug),
+  seq         int  not null,
+  code        text not null unique,
+  name        text not null,
+  work        text not null,
+  phone       text not null,
+  email       text not null,
+  checked_in  timestamptz,
+  created_at  timestamptz not null default now(),
+  unique (form_slug, phone),
+  unique (form_slug, seq)
+);
+
+create table if not exists public.settings (
+  key   text primary key,
+  value text not null default ''
+);
+
+create table if not exists public.admin_secret (
+  id       int primary key default 1 check (id = 1),
+  key_hash text not null
+);
+
+alter table public.forms         enable row level security;
+alter table public.registrations enable row level security;
+alter table public.settings      enable row level security;
+alter table public.admin_secret  enable row level security;
+revoke all on public.forms, public.registrations, public.settings, public.admin_secret from anon, authenticated;
+
+-- ---------- helpers (private schema: not reachable from the API) ----------
+
+create or replace function private.digits(v text) returns text
+language sql immutable as $$
+  select translate(coalesce(v, ''), '٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹', '01234567890123456789')
+$$;
+
+create or replace function private.clean(v text, maxlen int) returns text
+language sql immutable as $$
+  select regexp_replace(left(btrim(coalesce(v, '')), maxlen), '^[=+@\t\r-]+', '')
+$$;
+
+create or replace function private.norm_phone(v text) returns text
+language plpgsql immutable as $$
+declare s text := regexp_replace(private.digits(v), '[^0-9+]', '', 'g');
+begin
+  if left(s, 1) = '+' then s := '+' || replace(substr(s, 2), '+', '');
+  else s := replace(s, '+', ''); end if;
+  return left(s, 20);
+end $$;
+
+create or replace function private.today() returns date
+language sql stable as $$ select (now() at time zone 'Asia/Baghdad')::date $$;
+
+create or replace function private.fmt(ts timestamptz) returns text
+language sql stable as $$ select coalesce(to_char(ts at time zone 'Asia/Baghdad', 'YYYY-MM-DD HH24:MI'), '') $$;
+
+create or replace function private.is_open(f public.forms) returns boolean
+language sql stable as $$
+  select f.status = 'open' or (f.status <> 'closed' and (f.deadline is null or private.today() <= f.deadline))
+$$;
+
+create or replace function private.reg_count(slug text) returns int
+language sql stable as $$ select count(*)::int from public.registrations where form_slug = slug $$;
+
+-- Registrations in sequence order with rank and reserve flag.
+create or replace function private.regs(f public.forms) returns jsonb
+language sql stable as $$
+  select coalesce(jsonb_agg(jsonb_build_object(
+      'time', private.fmt(r.created_at), 'code', r.code, 'name', r.name, 'work', r.work,
+      'phone', r.phone, 'email', r.email, 'checkedIn', private.fmt(r.checked_in),
+      'seq', r.seq, 'rank', r.rk, 'reserve', f.capacity > 0 and r.rk > f.capacity
+    ) order by r.seq), '[]'::jsonb)
+  from (select x.*, row_number() over (order by x.seq) as rk
+        from public.registrations x where x.form_slug = f.slug) r
+$$;
+
+create or replace function private.reg(f public.forms, c text) returns jsonb
+language sql stable as $$
+  select e from jsonb_array_elements(private.regs(f)) e where e->>'code' = c
+$$;
+
+create or replace function private.form_json(f public.forms, admin boolean) returns jsonb
+language plpgsql stable as $$
+declare
+  n int := private.reg_count(f.slug);
+  j jsonb := jsonb_build_object(
+    'slug', f.slug, 'title', f.title, 'subtitle', f.subtitle,
+    'deadline', coalesce(to_char(f.deadline, 'YYYY-MM-DD'), ''),
+    'when', f.when_text, 'where', f.where_text, 'details', f.details,
+    'open', private.is_open(f), 'full', f.capacity > 0 and n >= f.capacity);
+begin
+  if admin then
+    j := j || jsonb_build_object(
+      'status', f.status, 'codePrefix', f.code_prefix, 'capacity', f.capacity,
+      'registered', n,
+      'attended', (select count(*) from public.registrations where form_slug = f.slug and checked_in is not null),
+      'reserve', greatest(0, case when f.capacity > 0 then n - f.capacity else 0 end));
+  end if;
+  return j;
+end $$;
+
+create or replace function private.settings_json() returns jsonb
+language sql stable as $$
+  select jsonb_build_object(
+    'org_ar', coalesce((select value from public.settings where key = 'org_ar'), ''),
+    'org_en', coalesce((select value from public.settings where key = 'org_en'), ''),
+    'logo_url', coalesce((select value from public.settings where key = 'logo_url'), ''),
+    'home_url', coalesce((select value from public.settings where key = 'home_url'), ''))
+$$;
+
+create or replace function private.is_admin(k text) returns boolean
+language sql stable as $$
+  select coalesce(k, '') <> '' and exists (
+    select 1 from public.admin_secret s where s.key_hash = extensions.crypt(k, s.key_hash))
+$$;
+
+-- Adds a person (or returns the existing one with the same phone). Caller holds the form row lock.
+create or replace function private.add_reg(f public.forms, p jsonb) returns jsonb
+language plpgsql as $$
+declare
+  v_name  text := private.clean(p->>'name', 120);
+  v_work  text := private.clean(p->>'work', 160);
+  v_email text := private.clean(p->>'email', 160);
+  v_phone text := private.norm_phone(p->>'phone');
+  v_code  text;
+  v_seq   int;
+  v_n     int;
+  hit     jsonb;
+begin
+  if v_name = '' or v_work = '' or v_email !~ '^[^\s@]+@[^\s@]+\.[^\s@]+$'
+     or length(regexp_replace(v_phone, '\D', '', 'g')) < 7 then
+    return jsonb_build_object('ok', false, 'error', 'missing');
+  end if;
+
+  select e into hit from jsonb_array_elements(private.regs(f)) e where e->>'phone' = v_phone;
+  if hit is not null then
+    return jsonb_build_object('ok', true, 'duplicate', true, 'code', hit->>'code', 'name', hit->>'name',
+                              'work', hit->>'work', 'seq', (hit->>'seq')::int, 'reserve', (hit->>'reserve')::boolean);
+  end if;
+
+  v_n := private.reg_count(f.slug);
+  v_seq := f.next_seq;
+  loop
+    v_code := f.code_prefix || '-' || to_char(now() at time zone 'Asia/Baghdad', 'YYYY') || '-'
+              || (10000 + floor(random() * 90000))::int;
+    exit when not exists (select 1 from public.registrations where code = v_code);
+  end loop;
+
+  insert into public.registrations (form_slug, seq, code, name, work, phone, email)
+  values (f.slug, v_seq, v_code, v_name, v_work, v_phone, v_email);
+  update public.forms set next_seq = v_seq + 1 where slug = f.slug;
+
+  return jsonb_build_object('ok', true, 'code', v_code, 'name', v_name, 'work', v_work,
+                            'seq', v_seq, 'reserve', f.capacity > 0 and v_n >= f.capacity);
+end $$;
+
+-- ---------- the API ----------
+
+create or replace function public.api(p jsonb) returns jsonb
+language plpgsql security definer
+set search_path = public, private, extensions
+as $$
+declare
+  action text := coalesce(p->>'action', '');
+  f      public.forms;
+  v_code text := upper(btrim(coalesce(p->>'code', '')));
+  r      public.registrations;
+  ff     jsonb;
+  v_slug text;
+  v_cap  int;
+  v_dl   text;
+  k      text;
+  v      text;
+  v_name text; v_work text; v_email text; v_phone text;
+begin
+  -- Public
+  if action = 'site' then
+    return jsonb_build_object('ok', true, 'settings', private.settings_json(),
+      'forms', coalesce((select jsonb_agg(private.form_json(x, false) order by x.created_at)
+                         from public.forms x where x.deleted_at is null), '[]'::jsonb));
+  end if;
+
+  if action = 'count' then
+    select * into f from public.forms where slug = p->>'form' and deleted_at is null;
+    if not found then return jsonb_build_object('ok', false, 'error', 'no_form'); end if;
+    return jsonb_build_object('ok', true, 'count', private.reg_count(f.slug));
+  end if;
+
+  if action = 'register' then
+    if coalesce(p->>'website', '') <> '' then return jsonb_build_object('ok', true); end if; -- honeypot
+    select * into f from public.forms where slug = p->>'form' and deleted_at is null for update;
+    if not found then return jsonb_build_object('ok', false, 'error', 'no_form'); end if;
+    if not private.is_open(f) then return jsonb_build_object('ok', false, 'error', 'closed'); end if;
+    return private.add_reg(f, p);
+  end if;
+
+  -- Admin
+  if not private.is_admin(p->>'key') then
+    perform pg_sleep(0.3); -- slows down key guessing
+    return jsonb_build_object('ok', false, 'error', 'bad_key');
+  end if;
+
+  if action = 'auth' then return jsonb_build_object('ok', true); end if;
+
+  if action = 'forms.list' then
+    return jsonb_build_object('ok', true,
+      'forms', coalesce((select jsonb_agg(private.form_json(x, true) order by x.created_at)
+                         from public.forms x where x.deleted_at is null), '[]'::jsonb));
+  end if;
+
+  if action = 'forms.save' then
+    ff := coalesce(p->'form', '{}'::jsonb);
+    v_slug := btrim(coalesce(ff->>'slug', ''));
+    if v_slug !~ '^[A-Za-z0-9][A-Za-z0-9-]{1,59}$' then return jsonb_build_object('ok', false, 'error', 'bad_slug'); end if;
+    if private.clean(ff->>'title', 300) = '' then return jsonb_build_object('ok', false, 'error', 'missing'); end if;
+    v_dl := btrim(private.digits(ff->>'deadline'));
+    if v_dl <> '' and v_dl !~ '^\d{4}-\d{2}-\d{2}$' then return jsonb_build_object('ok', false, 'error', 'bad_date'); end if;
+    v_cap := coalesce(nullif(regexp_replace(private.digits(ff->>'capacity'), '\D', '', 'g'), '')::int, 0);
+
+    if coalesce((p->>'isNew')::boolean, false) then
+      if exists (select 1 from public.forms where slug = v_slug) then
+        return jsonb_build_object('ok', false, 'error', 'slug_taken');
+      end if;
+      insert into public.forms (slug, title, subtitle, deadline, status, when_text, where_text, details, code_prefix, capacity)
+      values (v_slug, private.clean(ff->>'title', 300), private.clean(ff->>'subtitle', 200), nullif(v_dl, '')::date,
+              case when ff->>'status' in ('open', 'closed', 'auto') then ff->>'status' else 'auto' end,
+              private.clean(ff->>'when', 300), private.clean(ff->>'where', 300), left(coalesce(ff->>'details', ''), 8000),
+              coalesce(nullif(left(regexp_replace(upper(coalesce(ff->>'codePrefix', '')), '[^A-Z0-9]', '', 'g'), 12), ''), 'REG'),
+              v_cap);
+    else
+      update public.forms set
+        title = private.clean(ff->>'title', 300),
+        subtitle = private.clean(ff->>'subtitle', 200),
+        deadline = nullif(v_dl, '')::date,
+        status = case when ff->>'status' in ('open', 'closed', 'auto') then ff->>'status' else 'auto' end,
+        when_text = private.clean(ff->>'when', 300),
+        where_text = private.clean(ff->>'where', 300),
+        details = left(coalesce(ff->>'details', ''), 8000),
+        capacity = v_cap
+      where slug = v_slug and deleted_at is null;
+      if not found then return jsonb_build_object('ok', false, 'error', 'no_form'); end if;
+    end if;
+    select * into f from public.forms where slug = v_slug;
+    return jsonb_build_object('ok', true, 'form', private.form_json(f, true));
+  end if;
+
+  if action = 'forms.delete' then
+    -- Hides the form; its registrations stay in the database.
+    update public.forms set deleted_at = now() where slug = p->>'slug' and deleted_at is null;
+    if not found then return jsonb_build_object('ok', false, 'error', 'no_form'); end if;
+    return jsonb_build_object('ok', true);
+  end if;
+
+  if action = 'settings.save' then
+    foreach k in array array['org_ar', 'org_en', 'logo_url', 'home_url'] loop
+      if (p->'settings') ? k then
+        v := private.clean(p->'settings'->>k, 300);
+        if k in ('logo_url', 'home_url') and v <> '' and v !~* '^https://' and v !~ '^assets/' then v := ''; end if;
+        insert into public.settings (key, value) values (k, v)
+        on conflict (key) do update set value = excluded.value;
+      end if;
+    end loop;
+    return jsonb_build_object('ok', true, 'settings', private.settings_json());
+  end if;
+
+  if action = 'key.change' then
+    if length(coalesce(p->>'newKey', '')) < 8 then return jsonb_build_object('ok', false, 'error', 'weak_key'); end if;
+    update public.admin_secret set key_hash = extensions.crypt(p->>'newKey', extensions.gen_salt('bf')) where id = 1;
+    return jsonb_build_object('ok', true);
+  end if;
+
+  -- Actions on one form's registrations
+  select * into f from public.forms where slug = p->>'form' and deleted_at is null for update;
+  if not found then return jsonb_build_object('ok', false, 'error', 'no_form'); end if;
+
+  if action = 'regs.list' then
+    return jsonb_build_object('ok', true, 'capacity', f.capacity, 'regs', private.regs(f));
+  end if;
+
+  if action = 'regs.add' then
+    return private.add_reg(f, p); -- allowed even when the form is closed
+  end if;
+
+  select * into r from public.registrations where form_slug = f.slug and code = v_code;
+  if not found then return jsonb_build_object('ok', false, 'error', 'not_found'); end if;
+
+  if action = 'regs.update' then
+    v_name := private.clean(p->>'name', 120); v_work := private.clean(p->>'work', 160);
+    v_email := private.clean(p->>'email', 160); v_phone := private.norm_phone(p->>'phone');
+    if v_name = '' or v_work = '' or v_email !~ '^[^\s@]+@[^\s@]+\.[^\s@]+$'
+       or length(regexp_replace(v_phone, '\D', '', 'g')) < 7 then
+      return jsonb_build_object('ok', false, 'error', 'missing');
+    end if;
+    if exists (select 1 from public.registrations where form_slug = f.slug and phone = v_phone and id <> r.id) then
+      return jsonb_build_object('ok', false, 'error', 'phone_taken');
+    end if;
+    update public.registrations set name = v_name, work = v_work, phone = v_phone, email = v_email where id = r.id;
+    return jsonb_build_object('ok', true, 'reg', private.reg(f, v_code));
+  end if;
+
+  if action = 'regs.delete' then
+    delete from public.registrations where id = r.id;
+    return jsonb_build_object('ok', true);
+  end if;
+
+  if action = 'checkin' then
+    if coalesce((p->>'undo')::boolean, false) then
+      update public.registrations set checked_in = null where id = r.id;
+    elsif r.checked_in is not null then
+      return jsonb_build_object('ok', true, 'already', true, 'reg', private.reg(f, v_code));
+    else
+      update public.registrations set checked_in = now() where id = r.id;
+    end if;
+    return jsonb_build_object('ok', true, 'reg', private.reg(f, v_code));
+  end if;
+
+  return jsonb_build_object('ok', false, 'error', 'unknown_action');
+end $$;
+
+revoke all on function public.api(jsonb) from public;
+grant execute on function public.api(jsonb) to anon, authenticated;
+
+-- ---------- first data ----------
+
+insert into public.settings (key, value) values
+  ('org_ar', 'مؤسسة الوائلي الفكرية'),
+  ('org_en', 'Al-Waeli Intellectual Foundation'),
+  ('logo_url', ''),
+  ('home_url', '')
+on conflict (key) do nothing;
+
+-- Seminar text as supplied by the client. Do not edit wording.
+insert into public.forms (slug, title, subtitle, deadline, status, when_text, where_text, details, code_prefix)
+values (
+  'human-rights-2026',
+  E'حقوق الإنسان في فكر العلامة الوائلي\nومناهضته للعنف ضد المرأة',
+  'ندوة حوارية',
+  '2026-12-10',
+  'auto',
+  'الساعة 3:00 من عصر يوم الخميس ١٠ . ١٢ . ٢٠٢٦',
+  E'على حدائق وأروقة متحف الوائلي\nالكائن في مدينة الكاظمية',
+  E'بمناسبتي:\nاليوم العالمي لإعلان حقوق الانسان\nوحملة ال ١٦ يوم \nلمناهضة العنف ضد المرأة\nفي ال ١٠ من كانون الأول \n\nتقيم مؤسسة الوائلي الفكرية\nوبتنظيم من متحف الشيخ الوائلي - قسم الشؤون الثقافية والسياحية في أمانة بغداد\n\nندوة حوارية \n\nيحاضر فيها كل من :\n\nأ. م. د. سعد العبدلي\nرئيس مفوضية حقوق الإنسان\nمستشار رئاسة الوزراء لحقوق الانسان\n\nم. د. يسرى العلاق\nمدير عام الدائرة الوطنية للمرأة \nمستشارة الأمانة العامة لمجلس الوزراء لشؤون المرأة\n\nويديرها :\nأ. م. د. وائل الطائي\nرئيس مركز الوائلي للحوار والفكر\n\nوذلك في الساعة 3:00 من عصر يوم الخميس ١٠ . ١٢ . ٢٠٢٦\nعلى حدائق وأروقة متحف الوائلي\nالكائن في مدينة الكاظمية\n\nوالدعوة .. خاصة',
+  'WAELI'
+)
+on conflict (slug) do nothing;

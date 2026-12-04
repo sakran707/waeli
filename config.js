@@ -1,14 +1,15 @@
-// Site settings. Forms themselves live in the "Forms" sheet of the Google Sheet.
+// Site settings. Forms and registrations live in the Supabase database.
 window.SITE_CONFIG = {
-  // Web app URL from Apps Script (Deploy → Web app, ends with /exec).
-  // Leave empty to run in demo mode (uses demoForms below, saves in this browser only).
-  scriptUrl: 'https://script.google.com/macros/s/AKfycbwIVt0FtOGNAemn8L8xn0IEfF8JJW77Ssd3yChinZc1i-I5TQzOgdKMCf35-WLSqgAiSQ/exec',
+  // Supabase project (Project Settings → API). The publishable/anon key is meant to be public.
+  // Leave both empty to run in demo mode (uses demoForms below, saves in this browser only).
+  supabaseUrl: '',
+  supabaseKey: '',
 
   org: { ar: 'مؤسسة الوائلي الفكرية', en: 'Al-Waeli Intellectual Foundation' },
   homeUrl: '',          // the organization's main website; empty hides the "Home" crumb link
   logo: '',             // e.g. 'assets/logo.png'; empty shows the name only
 
-  // Demo only. Mirrors SEED_FORM in apps-script/Code.gs.
+  // Demo only. Mirrors the seed form in supabase/schema.sql.
   demoForms: [
     {
       slug: 'human-rights-2026',

@@ -1,6 +1,8 @@
 // Shared: language (AR/EN), site chrome, dates, backend calls, demo mode.
 (function () {
-  const C = window.SITE_CONFIG || { scriptUrl: '', org: {}, demoForms: [] };
+  const C = window.SITE_CONFIG || { org: {}, demoForms: [] };
+  // Online when the Supabase project is set in config.js; otherwise demo mode.
+  const ONLINE = !!(C.supabaseUrl && C.supabaseKey);
 
   const T = {
     ar: {
@@ -180,7 +182,7 @@
   };
   const safeUrl = (u) => (/^https:\/\//i.test(u || '') || /^assets\//.test(u || '') ? u : '');
 
-  // ---- Demo backend (no scriptUrl): mirrors apps-script/Code.gs in this browser only.
+  // ---- Demo backend (not online): mirrors supabase/schema.sql in this browser only.
   function todayBaghdad() {
     return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Baghdad', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   }
@@ -292,8 +294,13 @@
 
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-  async function getJSON(url) {
-    const res = await fetch(url, { redirect: 'follow' });
+  // One call for everything: POST /rest/v1/rpc/api with { p: payload }.
+  async function remote(payload) {
+    const headers = { 'Content-Type': 'application/json', apikey: C.supabaseKey };
+    if (/^eyJ/.test(C.supabaseKey)) headers.Authorization = 'Bearer ' + C.supabaseKey; // legacy anon key
+    const res = await fetch(C.supabaseUrl.replace(/\/+$/, '') + '/rest/v1/rpc/api', {
+      method: 'POST', headers: headers, body: JSON.stringify({ p: payload })
+    });
     if (!res.ok) throw new Error('http_' + res.status);
     return res.json();
   }
@@ -305,8 +312,8 @@
   }
 
   async function getSite() {
-    if (!C.scriptUrl) { await wait(150); applySettings(demoSettings()); return { settings: S, forms: demoForms() }; }
-    const res = await getJSON(C.scriptUrl + '?action=site');
+    if (!ONLINE) { await wait(150); applySettings(demoSettings()); return { settings: S, forms: demoForms() }; }
+    const res = await remote({ action: 'site' });
     if (!res.ok) throw new Error(res.error || 'server');
     applySettings(res.settings);
     return { settings: S, forms: res.forms || [] };
@@ -316,25 +323,22 @@
   // Google answers in about 3 s. Show what this device saw last time right away,
   // then replace it with fresh data when the sheet answers.
   function loadSite(onData, onError) {
-    const cached = C.scriptUrl ? jget('site-cache', null) : null;
+    const cached = ONLINE ? jget('site-cache', null) : null;
     if (cached && Array.isArray(cached.forms)) { applySettings(cached.settings); onData(cached.forms, true); }
     getSite().then((d) => {
-      if (C.scriptUrl) jset('site-cache', { settings: Object.assign({}, d.settings), forms: d.forms });
+      if (ONLINE) jset('site-cache', { settings: Object.assign({}, d.settings), forms: d.forms });
       onData(d.forms, false);
     }).catch((e) => { if (!cached && onError) onError(e); });
   }
 
   async function getCount(slug) {
-    if (!C.scriptUrl) return { ok: true, count: demoRows(slug).length };
-    return getJSON(C.scriptUrl + '?action=count&f=' + encodeURIComponent(slug));
+    if (!ONLINE) return { ok: true, count: demoRows(slug).length };
+    return remote({ action: 'count', form: slug });
   }
 
   async function api(payload) {
-    if (!C.scriptUrl) { await wait(300); return demoApi(payload); }
-    // text/plain body → simple request, no CORS preflight (Apps Script can't answer OPTIONS).
-    const res = await fetch(C.scriptUrl, { method: 'POST', body: JSON.stringify(payload), redirect: 'follow' });
-    if (!res.ok) throw new Error('http_' + res.status);
-    return res.json();
+    if (!ONLINE) { await wait(300); return demoApi(payload); }
+    return remote(payload);
   }
 
   function drawQR(el, text, size) {
@@ -412,12 +416,12 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     const demo = document.getElementById('demoNote');
-    if (demo) demo.hidden = !!C.scriptUrl;
+    if (demo) demo.hidden = ONLINE;
     applyLang();
   });
 
   window.App = {
     t, setLang, get lang() { return lang; }, orgName, fmtDate, statusLine,
-    getSite, getForms, loadSite, nowBaghdad, getCount, api, settings: S, safeUrl, addStrings: (o) => { Object.keys(o).forEach((l) => Object.assign(T[l], o[l])); }, normPhone, asciiDigits, drawQR, store, isDemo: !C.scriptUrl
+    getSite, getForms, loadSite, nowBaghdad, getCount, api, settings: S, safeUrl, addStrings: (o) => { Object.keys(o).forEach((l) => Object.assign(T[l], o[l])); }, normPhone, asciiDigits, drawQR, store, isDemo: !ONLINE
   };
 })();
