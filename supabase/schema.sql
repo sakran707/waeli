@@ -157,7 +157,7 @@ declare
   v_n     int;
   hit     jsonb;
 begin
-  if v_name = '' or v_work = '' or v_email !~ '^[^\s@]+@[^\s@]+\.[^\s@]+$'
+  if v_name = '' or v_work = '' or (v_email <> '' and v_email !~ '^[^\s@]+@[^\s@]+\.[^\s@]+$')
      or length(regexp_replace(v_phone, '\D', '', 'g')) < 7 then
     return jsonb_build_object('ok', false, 'error', 'missing');
   end if;
@@ -317,7 +317,7 @@ begin
   if action = 'regs.update' then
     v_name := private.clean(p->>'name', 120); v_work := private.clean(p->>'work', 160);
     v_email := private.clean(p->>'email', 160); v_phone := private.norm_phone(p->>'phone');
-    if v_name = '' or v_work = '' or v_email !~ '^[^\s@]+@[^\s@]+\.[^\s@]+$'
+    if v_name = '' or v_work = '' or (v_email <> '' and v_email !~ '^[^\s@]+@[^\s@]+\.[^\s@]+$')
        or length(regexp_replace(v_phone, '\D', '', 'g')) < 7 then
       return jsonb_build_object('ok', false, 'error', 'missing');
     end if;

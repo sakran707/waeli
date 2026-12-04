@@ -28,7 +28,7 @@
       errName: 'يرجى كتابة الاسم الثلاثي.',
       errWork: 'يرجى كتابة مكان العمل.',
       errPhone: 'يرجى كتابة رقم هاتف صحيح.',
-      errEmail: 'يرجى كتابة بريد الكتروني صحيح.',
+      errEmail: 'البريد الالكتروني غير صحيح.',
       errNet: 'تعذّر الإرسال. تحقّق من الاتصال وأعد المحاولة.',
       errServer: 'تعذّر الحفظ. أعد المحاولة بعد قليل.',
       closedTitle: 'التسجيل مغلق',
@@ -96,7 +96,7 @@
       errName: 'Enter your full name.',
       errWork: 'Enter your workplace.',
       errPhone: 'Enter a valid phone number.',
-      errEmail: 'Enter a valid email address.',
+      errEmail: 'This email address is not valid.',
       errNet: 'Your request did not go through. Check your connection and try again.',
       errServer: 'Saving failed. Please try again in a moment.',
       closedTitle: 'Registration is closed',
@@ -211,7 +211,7 @@
   const validEmail = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e || '');
   function person(p) {
     const o = { name: String(p.name || '').trim(), work: String(p.work || '').trim(), email: String(p.email || '').trim(), phone: normPhone(p.phone) };
-    return o.name && o.work && validEmail(o.email) && o.phone.replace(/\D/g, '').length >= 7 ? o : null;
+    return o.name && o.work && (!o.email || validEmail(o.email)) && o.phone.replace(/\D/g, '').length >= 7 ? o : null;
   }
   function demoAdd(form, o) {
     const rows = demoRows(form.slug);
