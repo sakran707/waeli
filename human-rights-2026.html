@@ -16,9 +16,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;600;700&family=Readex+Pro:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="assets/styles.css?v=20">
-<script src="config.js?v=20"></script>
-<script src="assets/common.js?v=20"></script>
+<link rel="stylesheet" href="assets/styles.css?v=21">
+<script src="config.js?v=21"></script>
+<script src="assets/common.js?v=21"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
@@ -107,11 +107,11 @@
             <h3 id="tTitle"></h3>
             <p class="ticket-when" id="tWhen"></p>
             <span class="badge" id="tBadge"></span>
-            <div class="seq" id="tSeqBox"><span data-i18n="seqLabel">تسلسلك</span><b id="tSeq"></b></div>
             <p class="ticket-name" id="tName"></p>
             <p class="ticket-work" id="tWork"></p>
             <div class="qr" id="tQR"></div>
             <p class="ticket-code" id="tCode"></p>
+            <p class="seq" id="tSeqBox"><span data-i18n="seqLabel">التسلسل</span> <b id="tSeq"></b></p>
           </div>
           <div class="ticket-foot" id="tWhere"></div>
         </article>
@@ -333,12 +333,12 @@
     // Measure first, then draw at the same positions.
     const title = wrapLines(ctx, form.title, '600 50px ' + DISPLAY, inner);
     const when = wrapLines(ctx, form.when, '400 32px ' + BODY, inner);
-    const name = wrapLines(ctx, pass.name, '700 60px ' + DISPLAY, inner);
-    const work = wrapLines(ctx, pass.work, '400 36px ' + BODY, inner);
+    const name = wrapLines(ctx, pass.name, '700 70px ' + DISPLAY, inner);
+    const work = wrapLines(ctx, pass.work, '500 40px ' + BODY, inner);
     const where = wrapLines(ctx, form.where, '400 30px ' + BODY, inner);
     const QR = 440, HEAD = 150;
     const H = M + HEAD + 60 + title.length * 74 + (when.length ? 20 + when.length * 48 : 0) + 40 + 64
-      + (pass.seq ? 40 + 40 + 130 : 0) + 30 + name.length * 84 + work.length * 52 + 40 + QR + 40 + 60
+      + 30 + name.length * 96 + work.length * 58 + 40 + QR + 40 + 60 + (pass.seq ? 50 : 0)
       + (where.length ? 50 + where.length * 46 : 0) + 50 + M;
     c.width = W; c.height = H;
     ctx.direction = App.lang === 'ar' ? 'rtl' : 'ltr';
@@ -365,14 +365,9 @@
     ctx.fillStyle = pass.reserve ? CARD.warnInk : CARD.badgeInk; ctx.fillText(badge, cx, y + 32);
     y += 64;
 
-    if (pass.seq) {
-      y += 40; ctx.font = '400 30px ' + BODY; ctx.fillStyle = CARD.muted; ctx.fillText(App.t('seqLabel'), cx, y + 20); y += 40;
-      ctx.font = '700 120px ' + DISPLAY; ctx.fillStyle = CARD.navy; ctx.fillText(String(pass.seq), cx, y + 65); y += 130;
-    }
-
     y += 30;
-    lines(name, '700 60px ' + DISPLAY, CARD.ink, 84);
-    lines(work, '400 36px ' + BODY, CARD.muted, 52);
+    lines(name, '700 70px ' + DISPLAY, CARD.ink, 96);
+    lines(work, '500 40px ' + BODY, CARD.muted, 58);
 
     // QR from the one already drawn on the page
     y += 40;
@@ -386,6 +381,7 @@
     ctx.font = '700 44px ui-monospace, Menlo, Consolas, monospace'; ctx.fillStyle = CARD.navy;
     ctx.fillText(pass.code || '', cx, y + 30); y += 60;
     ctx.direction = App.lang === 'ar' ? 'rtl' : 'ltr';
+    if (pass.seq) { ctx.font = '400 28px ' + BODY; ctx.fillStyle = CARD.muted; ctx.fillText(App.t('seqLabel') + ' ' + pass.seq, cx, y + 20); y += 50; }
 
     if (where.length) {
       y += 25;
