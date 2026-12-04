@@ -7,9 +7,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;600;700&family=Readex+Pro:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="assets/styles.css?v=8">
-<script src="config.js?v=8"></script>
-<script src="assets/common.js?v=8"></script>
+<link rel="stylesheet" href="assets/styles.css?v=9">
+<script src="config.js?v=9"></script>
+<script src="assets/common.js?v=9"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
@@ -218,11 +218,12 @@
         email: fields.email.value.trim(),
         website: $('f-website').value
       });
-      if (res && res.error === 'closed') { form.open = false; render(); return; }
+      if (res && res.error === 'closed') { await ready; form.open = false; render(); return; }
       if (!res || !res.ok) throw new Error((res && res.error) || 'server');
       pass = { code: res.code, name: res.name, work: res.work, seq: res.seq, reserve: !!res.reserve, duplicate: !!res.duplicate };
       App.store.set(passKey, JSON.stringify({ code: pass.code, name: pass.name, work: pass.work, seq: pass.seq, reserve: pass.reserve }));
       $('regForm').reset();
+      await ready;
       render();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
@@ -250,12 +251,26 @@
   try { const saved = JSON.parse(App.store.get(passKey) || 'null'); if (saved && saved.code) pass = saved; } catch (e) { /* ignore */ }
 
   const doneLoading = () => { $('loading').hidden = true; };
-  App.getForms().then((forms) => {
+  let markReady;
+  const ready = new Promise((r) => { markReady = r; });
+
+  // The fields never change, so show them at once; the title and status fill in
+  // when the sheet answers (about 3 s on a first visit, instantly after that).
+  if (slug && !pass) $('formCard').hidden = false;
+
+  App.loadSite((forms, cached) => {
+    const f = forms.find((x) => x.slug === slug) || null;
+    if (!f && cached) return; // wait for fresh data before saying "not found"
     doneLoading();
-    form = forms.find((f) => f.slug === slug) || null;
-    if (!form) { $('loadErr').textContent = App.t('notFound'); $('loadErr').hidden = false; $('title').textContent = App.t('notFound'); return; }
+    form = f;
+    if (!form) {
+      $('formCard').hidden = true;
+      $('loadErr').textContent = App.t('notFound'); $('loadErr').hidden = false; $('title').textContent = App.t('notFound');
+      return;
+    }
     render();
-  }).catch(() => { doneLoading(); $('loadErr').textContent = App.t('loadErr'); $('loadErr').hidden = false; });
+    markReady();
+  }, () => { doneLoading(); $('loadErr').textContent = App.t('loadErr'); $('loadErr').hidden = false; });
 })();
 </script>
 </body>

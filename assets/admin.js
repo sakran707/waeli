@@ -65,6 +65,8 @@
       a_inNone: 'الرمز غير موجود بهذا النموذج',
       a_inAt: 'وقت الحضور',
       a_undo: 'تراجع',
+      a_checking: 'جاري التحقق…',
+      a_notSaved: 'ما انحفظ الحضور، اكتب الرمز مرة ثانية.',
       a_undone: 'تم إلغاء الحضور',
       a_recent: 'آخر الواصلين',
       a_noRecent: 'ماكو أحد لحد الآن.',
@@ -158,6 +160,8 @@
       a_inNone: 'This code is not in this form',
       a_inAt: 'Checked in at',
       a_undo: 'Undo',
+      a_checking: 'Checking…',
+      a_notSaved: 'Check-in was not saved. Enter the code again.',
       a_undone: 'Check-in removed',
       a_recent: 'Latest arrivals',
       a_noRecent: 'Nobody yet.',
@@ -283,11 +287,10 @@
     if (!key) { showErr($('loginErr'), t('e_bad_key')); return; }
     busy($('loginBtn'), true);
     try {
-      await call('auth');
+      await loadForms(); // also checks the key: one round trip instead of two
       ss.set('admin-key', key);
       $('f-key').value = '';
       showApp(true);
-      await loadForms();
       route();
     } catch (err) {
       key = '';
@@ -680,6 +683,17 @@
     $('door-code').focus();
   }
 
+  // Pick up people who register while the door is open.
+  setInterval(async () => {
+    if (document.hidden || $('tab-door').hidden || !key || inFlight.size) return;
+    try {
+      const res = await call('regs.list', { form: regsSlug });
+      const pending = new Map(regs.filter((r) => r.checkedIn).map((r) => [r.code, r.checkedIn]));
+      regs = (res.regs || []).map((r) => (pending.has(r.code) && !r.checkedIn ? Object.assign(r, { checkedIn: pending.get(r.code) }) : r));
+      doorCounts();
+    } catch (e) { /* keep the list we have */ }
+  }, 30000);
+
   function doorCounts() {
     $('doorReg').textContent = regs.length;
     $('doorIn').textContent = regs.filter((r) => r.checkedIn).length;
@@ -688,6 +702,7 @@
   const ICONS = {
     ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
     warn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 7v6M12 17h.01"/></svg>',
+    wait: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="8" stroke-dasharray="30 20"/></svg>',
     bad: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>'
   };
 
@@ -706,32 +721,53 @@
     box.style.animation = 'none'; void box.offsetWidth; box.style.animation = '';
   }
 
-  let checking = false;
+  // Door check-in is instant: the list of registrations is already on this device,
+  // so the result shows at once and the sheet is updated in the background.
+  const inFlight = new Set();
   async function checkin(raw) {
     const code = App.asciiDigits(raw).trim().toUpperCase();
-    if (!code || checking) return;
-    checking = true;
+    if (!code || inFlight.has(code)) return;
+    const slug = regsSlug;
+    const local = regs.find((r) => r.code === code);
+
+    if (local && local.checkedIn) { showResult('warn', t('a_inAlready'), local); return; }
+
+    if (local) {
+      local.checkedIn = App.nowBaghdad();
+      showResult('ok', t('a_inOk'), local);
+      lastCheckin = { slug: slug, code: code };
+      recent.unshift({ name: local.name, at: local.checkedIn, code: code });
+      recent.splice(10);
+      beep();
+      bumpCounts(); doorCounts(); renderRecent();
+    } else {
+      showResult('wait', t('a_checking'), null);
+    }
+
+    inFlight.add(code);
     try {
-      const res = await call('checkin', { form: regsSlug, code: code });
+      const res = await call('checkin', { form: slug, code: code });
+      if (slug !== regsSlug) return;
       const i = regs.findIndex((r) => r.code === res.reg.code);
       if (i > -1) regs[i] = res.reg; else regs.push(res.reg);
-      if (res.already) {
-        showResult('warn', t('a_inAlready'), res.reg);
-      } else {
-        showResult('ok', t('a_inOk'), res.reg);
-        lastCheckin = { slug: regsSlug, code: res.reg.code };
-        recent.unshift({ name: res.reg.name, at: res.reg.checkedIn, code: res.reg.code });
-        recent.splice(10);
-        beep();
+      if (!local) {
+        // Registered after this list was loaded.
+        if (res.already) showResult('warn', t('a_inAlready'), res.reg);
+        else {
+          showResult('ok', t('a_inOk'), res.reg);
+          lastCheckin = { slug: slug, code: code };
+          recent.unshift({ name: res.reg.name, at: res.reg.checkedIn, code: code });
+          recent.splice(10);
+          beep();
+        }
       }
-      bumpCounts();
-      doorCounts();
-      renderRecent();
+      bumpCounts(); doorCounts(); renderRecent();
     } catch (err) {
+      if (local) { local.checkedIn = ''; const ri = recent.findIndex((r) => r.code === code); if (ri > -1) recent.splice(ri, 1); bumpCounts(); doorCounts(); renderRecent(); }
       if (err.message === 'not_found') showResult('bad', t('a_inNone'), null);
-      else showResult('bad', errMsg(err), null);
+      else showResult('bad', t('a_notSaved') + ' ' + errMsg(err), local || null);
     } finally {
-      checking = false;
+      inFlight.delete(code);
     }
   }
 
@@ -914,12 +950,11 @@
   });
 
   (async function boot() {
-    try { await App.getSite(); } catch (e) { /* settings fall back to config */ }
+    App.loadSite(() => {}, () => {}); // header name/logo; not needed to start
     if (!key) { showApp(false); $('f-key').focus(); return; }
     try {
-      await call('auth');
-      showApp(true);
       await loadForms();
+      showApp(true);
       route();
     } catch (err) {
       logout(err.message === 'bad_key');

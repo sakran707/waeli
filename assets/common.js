@@ -313,6 +313,17 @@
   }
   const getForms = async () => (await getSite()).forms;
 
+  // Google answers in about 3 s. Show what this device saw last time right away,
+  // then replace it with fresh data when the sheet answers.
+  function loadSite(onData, onError) {
+    const cached = C.scriptUrl ? jget('site-cache', null) : null;
+    if (cached && Array.isArray(cached.forms)) { applySettings(cached.settings); onData(cached.forms, true); }
+    getSite().then((d) => {
+      if (C.scriptUrl) jset('site-cache', { settings: Object.assign({}, d.settings), forms: d.forms });
+      onData(d.forms, false);
+    }).catch((e) => { if (!cached && onError) onError(e); });
+  }
+
   async function getCount(slug) {
     if (!C.scriptUrl) return { ok: true, count: demoRows(slug).length };
     return getJSON(C.scriptUrl + '?action=count&f=' + encodeURIComponent(slug));
@@ -407,6 +418,6 @@
 
   window.App = {
     t, setLang, get lang() { return lang; }, orgName, fmtDate, statusLine,
-    getSite, getForms, getCount, api, settings: S, safeUrl, addStrings: (o) => { Object.keys(o).forEach((l) => Object.assign(T[l], o[l])); }, normPhone, asciiDigits, drawQR, store, isDemo: !C.scriptUrl
+    getSite, getForms, loadSite, nowBaghdad, getCount, api, settings: S, safeUrl, addStrings: (o) => { Object.keys(o).forEach((l) => Object.assign(T[l], o[l])); }, normPhone, asciiDigits, drawQR, store, isDemo: !C.scriptUrl
   };
 })();

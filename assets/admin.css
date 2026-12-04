@@ -94,6 +94,8 @@ td .row { flex-wrap: nowrap; justify-content: flex-start; gap: 6px; }
 .result.ok .result-icon { background: var(--ok); color: #fff; }
 .result.warn { background: var(--warn-tint); border-color: transparent; }
 .result.warn .result-icon { background: var(--warn); color: #fff; }
+.result.wait .result-icon { background: var(--bg); color: var(--muted); animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
 .result.bad { background: var(--err-tint); border-color: transparent; }
 .result.bad .result-icon { background: var(--err); color: #fff; }
 .recent { list-style: none; margin: 0; padding: 0; display: grid; }
