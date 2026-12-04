@@ -2,8 +2,8 @@
 window.SITE_CONFIG = {
   // Supabase project (Project Settings → API). The publishable/anon key is meant to be public.
   // Leave both empty to run in demo mode (uses demoForms below, saves in this browser only).
-  supabaseUrl: '',
-  supabaseKey: '',
+  supabaseUrl: 'https://mpoijakbiigjlorltqup.supabase.co',
+  supabaseKey: 'sb_publishable_juK48g3ZjHqbZ622oDAjNQ_rJbs0qha',
 
   org: { ar: 'مؤسسة الوائلي الفكرية', en: 'Al-Waeli Intellectual Foundation' },
   homeUrl: '',          // the organization's main website; empty hides the "Home" crumb link

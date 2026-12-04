@@ -348,6 +348,7 @@ begin
 end $$;
 
 revoke all on function public.api(jsonb) from public;
+grant usage on schema public to anon, authenticated;
 grant execute on function public.api(jsonb) to anon, authenticated;
 
 -- ---------- first data ----------
