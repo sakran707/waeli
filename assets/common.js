@@ -1,4 +1,24 @@
 // Shared: language (AR/EN), site chrome, dates, backend calls, demo mode.
+
+// Phones keep pages for ~10 minutes (GitHub Pages cache). On each visit, ask for
+// version.json without the cache; if a newer version is out, refresh this page once.
+(function () {
+  try {
+    const me = document.currentScript && document.currentScript.src;
+    const mine = (/[?&]v=(\d+)/.exec(me || '') || [])[1];
+    if (!mine) return;
+    fetch(new URL('../version.json', me).href + '?t=' + Date.now(), { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then(async (d) => {
+        if (!d || String(d.v) === mine) return;
+        if (sessionStorage.getItem('updated-to') === String(d.v)) return; // tried already: don't loop
+        sessionStorage.setItem('updated-to', String(d.v));
+        try { await fetch(location.href, { cache: 'reload' }); } catch (e) { /* reload anyway */ }
+        location.reload();
+      })
+      .catch(() => {});
+  } catch (e) { /* never block the page */ }
+})();
 (function () {
   const C = window.SITE_CONFIG || { org: {}, demoForms: [] };
   // Online when the Supabase project is set in config.js; otherwise demo mode.
