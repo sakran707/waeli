@@ -112,6 +112,8 @@ body:not(.admin) .formfoot { text-align: center; }
 .btn:active { transform: scale(.98); }
 .btn.primary { background: var(--navy); color: var(--navy-ink); border-color: var(--navy); min-height: 56px; width: 100%; font-size: 1.02rem; }
 .btn.primary:hover { background: #12386a; }
+.btn.dark { background: var(--navy); color: var(--navy-ink); border-color: var(--navy); }
+.btn.dark:hover { background: #12386a; }
 .btn[disabled] { opacity: .65; cursor: progress; }
 
 /* Status line under the card */
