@@ -16,9 +16,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;600;700&family=Readex+Pro:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="assets/styles.css?v=14">
-<script src="config.js?v=14"></script>
-<script src="assets/common.js?v=14"></script>
+<link rel="stylesheet" href="assets/styles.css?v=18">
+<script src="config.js?v=18"></script>
+<script src="assets/common.js?v=18"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
@@ -124,7 +124,7 @@
 
       <section class="details" id="details" hidden>
         <h2 data-i18n="details">تفاصيل الندوة</h2>
-        <p class="text" id="detailsText"></p>
+        <div class="d-body" id="detailsBody"></div>
       </section>
     </div>
   </div>
@@ -200,6 +200,41 @@
     App.drawQR($('tQR'), pass.code || '', 180);
   }
 
+  // Announcement text is shown exactly as written. Layout only:
+  // paragraphs (separated by a blank line) become cards, a one-line paragraph
+  // ending with ":" becomes a section label, other one-line paragraphs stand alone.
+  function renderDetails(text) {
+    const box = $('detailsBody');
+    box.textContent = '';
+    const paras = String(text || '').replace(/\r/g, '').split(/\n[ \t]*\n/)
+      .map((p) => p.replace(/^\n+|\n+$/g, '')).filter((p) => p.trim());
+    let group = null;
+    paras.forEach((p) => {
+      const lines = p.split('\n');
+      const endsColon = (s) => /[:：]\s*$/.test(s);
+      if (lines.length === 1) {
+        const el = document.createElement(endsColon(p) ? 'h3' : 'p');
+        el.className = endsColon(p) ? 'd-label' : 'd-line';
+        el.textContent = p;
+        box.appendChild(el);
+        group = null;
+        return;
+      }
+      if (!group) { group = document.createElement('div'); group.className = 'd-cards'; box.appendChild(group); }
+      const card = document.createElement('div');
+      card.className = 'd-card';
+      // The first real line (after an optional "…:" caption) is the card's title.
+      const titleAt = endsColon(lines[0]) ? 1 : 0;
+      lines.forEach((ln, i) => {
+        const el = document.createElement(i === titleAt ? 'strong' : 'span');
+        if (i === 0 && titleAt === 1) el.className = 'd-cap';
+        el.textContent = ln;
+        card.appendChild(el);
+      });
+      group.appendChild(card);
+    });
+  }
+
   function render() {
     if (!form) return;
     document.title = form.title.replace(/\n/g, ' ') + ' | ' + App.orgName();
@@ -210,7 +245,7 @@
     const slot = $('statusSlot');
     slot.textContent = '';
     slot.appendChild(App.statusLine(form));
-    $('detailsText').textContent = form.details || '';
+    renderDetails(form.details);
     $('details').hidden = !form.details;
     order.forEach((k) => { const b = $('e-' + k); if (b.dataset.msg) b.textContent = App.t(b.dataset.msg); });
     if (!$('submitBtn').disabled) $('submitBtn').textContent = App.t('submit');
