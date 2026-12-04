@@ -5,7 +5,7 @@
       a_title: 'لوحة الإدارة',
       a_login: 'دخول',
       a_logout: 'خروج',
-      a_demo: 'وضع تجريبي: أي مفتاح يفتح اللوحة، والتغييرات تنحفظ بهذا المتصفح فقط.',
+      a_demo: 'نسخة تجريبية: أي مفتاح يفتح اللوحة، والتغييرات تُحفظ في هذا المتصفح فقط.',
       a_tabForms: 'النماذج',
       a_tabRegs: 'المسجّلين',
       a_tabDoor: 'الحضور بالباب',
@@ -14,36 +14,30 @@
       a_editForm: 'تعديل النموذج',
       a_fTitle: 'العنوان',
       a_fSubtitle: 'وصف مختصر',
-      a_fSlug: 'الرابط المختصر',
-      a_fSlugHint: 'حروف إنكليزية وأرقام وشَرطة فقط، مثل childhood-2027. ما يتغير بعد الحفظ.',
       a_fDeadline: 'آخر موعد',
-      a_fStatus: 'الحالة',
-      a_stAuto: 'تلقائي',
-      a_stHint: 'تلقائي: يبقى مفتوح لحد نهاية يوم آخر موعد.',
-      a_fWhen: 'الوقت (على البطاقة)',
-      a_fWhere: 'المكان (على البطاقة)',
-      a_fPrefix: 'بداية رمز البطاقة',
+      a_fStatus: 'التسجيل',
+      a_fWhen: 'الوقت',
+      a_fWhere: 'المكان',
       a_fCapacity: 'عدد المقاعد',
-      a_fCapacityHint: 'فارغ أو صفر = بدون حد. اللي يسجلون بعد اكتمال العدد ينحسبون احتياط.',
-      a_seats: 'المقاعد',
       a_left: 'المتبقي',
       a_confirmed: 'مؤكد',
       a_seq: 'التسلسل',
       a_seatStatus: 'المقعد',
       a_noLimit: 'بدون حد',
+      a_of: 'من',
       a_fDetails: 'تفاصيل الإعلان',
       a_save: 'حفظ',
       a_saved: 'تم الحفظ',
       a_cancel: 'إلغاء',
       a_close: 'إغلاق',
       a_deleteForm: 'حذف النموذج',
-      a_confirmDelete: 'اضغط مرة ثانية للتأكيد',
-      a_formDeleted: 'تم حذف النموذج. ورقة المسجّلين باقية بالجدول.',
+      a_confirmDelete: 'اضغط مرة أخرى للتأكيد',
+      a_formDeleted: 'تم حذف النموذج، وبقيت بيانات المسجّلين محفوظة في الجدول.',
       a_edit: 'تعديل',
       a_regsBtn: 'المسجّلين',
       a_qr: 'الرابط والرمز',
       a_qrDownload: 'تنزيل الرمز',
-      a_noFormsAdmin: 'ماكو نماذج. سوّ أول نموذج من زر «نموذج جديد».',
+      a_noFormsAdmin: 'لا توجد نماذج بعد.',
       a_registered: 'مسجّل',
       a_attended: 'حضر',
       a_absent: 'لم يحضر',
@@ -59,42 +53,38 @@
       a_checkin: 'تسجيل حضور',
       a_camStart: 'تشغيل الكاميرا',
       a_camStop: 'إيقاف الكاميرا',
-      a_camErr: 'ما اشتغلت الكاميرا. اسمح للموقع باستخدامها، أو اكتب الرمز باليد.',
+      a_camErr: 'تعذّر تشغيل الكاميرا. اسمح للموقع باستخدامها أو اكتب الرمز يدوياً.',
       a_inOk: 'تم تسجيل الحضور',
-      a_inAlready: 'حاضر من قبل',
-      a_inNone: 'الرمز غير موجود بهذا النموذج',
+      a_inAlready: 'مسجّل حضوره مسبقاً',
+      a_inNone: 'الرمز غير مسجّل في هذا النموذج',
       a_inAt: 'وقت الحضور',
       a_undo: 'تراجع',
       a_checking: 'جاري التحقق…',
-      a_notSaved: 'ما انحفظ الحضور، اكتب الرمز مرة ثانية.',
+      a_notSaved: 'لم يُحفظ الحضور، أدخل الرمز مرة أخرى.',
       a_undone: 'تم إلغاء الحضور',
       a_recent: 'آخر الواصلين',
-      a_noRecent: 'ماكو أحد لحد الآن.',
+      a_noRecent: 'لم يصل أحد بعد.',
       a_site: 'بيانات الموقع',
       a_orgAr: 'اسم الجهة (عربي)',
       a_orgEn: 'اسم الجهة (إنكليزي)',
       a_logo: 'رابط الشعار',
-      a_logoHint: 'رابط صورة يبدي بـ https. فارغ = الاسم بس.',
       a_home: 'رابط الموقع الرئيسي',
-      a_homeHint: 'يطلع بمسار التنقل كـ «الرئيسية». فارغ = ما يطلع.',
       a_keyTitle: 'تغيير مفتاح الإدارة',
       a_keyNew: 'المفتاح الجديد',
-      a_keyNew2: 'أعد كتابته',
-      a_keyHint: '٨ أحرف على الأقل. بعد التغيير تحتاج تدخل بالمفتاح الجديد.',
+      a_keyNew2: 'تأكيد المفتاح',
       a_keySave: 'تغيير المفتاح',
       a_keyChanged: 'تم تغيير المفتاح',
       e_bad_key: 'المفتاح غير صحيح.',
-      e_bad_slug: 'الرابط المختصر لازم يكون حروف إنكليزية وأرقام وشَرطة (حرفين على الأقل).',
-      e_slug_taken: 'هذا الرابط المختصر مستخدم لنموذج ثاني.',
-      e_missing: 'عبّي الحقول المطلوبة بشكل صحيح.',
+      e_slug_taken: 'هذا الرابط مستخدم لنموذج آخر.',
+      e_missing: 'يرجى ملء الحقول المطلوبة بشكل صحيح.',
       e_bad_date: 'تاريخ آخر موعد غير صحيح.',
-      e_phone_taken: 'رقم الهاتف هذا مسجّل لشخص ثاني بنفس النموذج.',
-      e_not_found: 'هذا التسجيل غير موجود. حدّث الصفحة.',
-      e_no_form: 'النموذج غير موجود. حدّث الصفحة.',
-      e_weak_key: 'المفتاح لازم يكون ٨ أحرف على الأقل.',
-      e_key_mismatch: 'المفتاحين غير متطابقين.',
-      e_net: 'ما وصل الطلب. تأكد من الإنترنت.',
-      e_server: 'صار خطأ. حاول مرة ثانية.'
+      e_phone_taken: 'رقم الهاتف مسجّل لشخص آخر في هذا النموذج.',
+      e_not_found: 'التسجيل غير موجود. أعد تحميل الصفحة.',
+      e_no_form: 'النموذج غير موجود. أعد تحميل الصفحة.',
+      e_weak_key: 'يجب أن يتكوّن المفتاح من ٨ أحرف على الأقل.',
+      e_key_mismatch: 'المفتاحان غير متطابقين.',
+      e_net: 'تعذّر الاتصال. تحقّق من الإنترنت.',
+      e_server: 'حدث خطأ. أعد المحاولة.'
     },
     en: {
       a_title: 'Admin panel',
@@ -109,23 +99,17 @@
       a_editForm: 'Edit form',
       a_fTitle: 'Title',
       a_fSubtitle: 'Short description',
-      a_fSlug: 'Short link',
-      a_fSlugHint: 'English letters, digits and hyphens only, e.g. childhood-2027. Cannot change after saving.',
       a_fDeadline: 'Deadline',
-      a_fStatus: 'Status',
-      a_stAuto: 'Automatic',
-      a_stHint: 'Automatic: stays open until the end of the deadline day.',
-      a_fWhen: 'Time (on the card)',
-      a_fWhere: 'Place (on the card)',
-      a_fPrefix: 'Card code prefix',
+      a_fStatus: 'Registration',
+      a_fWhen: 'Time',
+      a_fWhere: 'Place',
       a_fCapacity: 'Seats',
-      a_fCapacityHint: 'Empty or zero = no limit. People who register after the seats fill up are on the reserve list.',
-      a_seats: 'Seats',
       a_left: 'Left',
       a_confirmed: 'Confirmed',
       a_seq: 'No.',
       a_seatStatus: 'Seat',
       a_noLimit: 'No limit',
+      a_of: 'of',
       a_fDetails: 'Announcement details',
       a_save: 'Save',
       a_saved: 'Saved',
@@ -169,17 +153,13 @@
       a_orgAr: 'Organization name (Arabic)',
       a_orgEn: 'Organization name (English)',
       a_logo: 'Logo URL',
-      a_logoHint: 'An image link starting with https. Empty shows the name only.',
       a_home: 'Main website URL',
-      a_homeHint: 'Shown as “Home” in the breadcrumb. Empty hides it.',
       a_keyTitle: 'Change admin key',
       a_keyNew: 'New key',
       a_keyNew2: 'Type it again',
-      a_keyHint: 'At least 8 characters. You will sign in again with the new key.',
       a_keySave: 'Change key',
       a_keyChanged: 'Key changed',
       e_bad_key: 'Wrong key.',
-      e_bad_slug: 'The short link must use English letters, digits and hyphens (at least 2).',
       e_slug_taken: 'This short link is already used by another form.',
       e_missing: 'Fill in the required fields correctly.',
       e_bad_date: 'The deadline date is not valid.',
@@ -334,7 +314,7 @@
       forms.forEach((f) => {
         const o = document.createElement('option');
         o.value = f.slug;
-        o.textContent = oneLine(f.title) + ' — ' + t(f.open ? 'open' : 'closed');
+        o.textContent = oneLine(f.title) + ' (' + t(f.open ? 'open' : 'closed') + ')';
         sel.appendChild(o);
       });
       sel.value = regsSlug;
@@ -347,18 +327,18 @@
     box.className = mini ? 'mini' : 'tiles five';
     const cap = f.capacity || 0;
     const reg = f.registered || 0;
-    const items = [
-      ['a_registered', reg, ''],
-      ['a_seats', cap || t('a_noLimit'), ''],
-      ['a_left', cap ? Math.max(0, cap - reg) : '—', cap && reg >= cap ? 'warn' : ''],
-      ['reserveLabel', f.reserve || 0, f.reserve ? 'warn' : ''],
-      ['a_attended', f.attended || 0, 'ok']
-    ];
-    items.forEach(([label, num, cls]) => {
+    const items = [['a_registered', reg, '', cap ? t('a_of') + ' ' + cap : '']];
+    if (cap) {
+      items.push(['a_left', Math.max(0, cap - reg), reg >= cap ? 'warn' : '', '']);
+      items.push(['reserveLabel', f.reserve || 0, f.reserve ? 'warn' : '', '']);
+    }
+    items.push(['a_attended', f.attended || 0, 'ok', '']);
+    box.style.gridTemplateColumns = 'repeat(' + items.length + ', minmax(0, 1fr))';
+    items.forEach(([label, num, cls, note]) => {
       const d = document.createElement('div');
       d.className = 'tile' + (cls ? ' ' + cls : '');
       const n = document.createElement('span'); n.className = 'num'; n.textContent = num;
-      const l = document.createElement('span'); l.textContent = t(label);
+      const l = document.createElement('span'); l.textContent = t(label) + (note ? ' ' + note : '');
       d.append(n, l);
       box.appendChild(d);
     });
@@ -384,8 +364,6 @@
       if (f.subtitle) { const s = document.createElement('p'); s.className = 'sub'; s.textContent = f.subtitle; li.appendChild(s); }
       const meta = document.createElement('div'); meta.className = 'meta';
       meta.appendChild(App.statusLine(f));
-      const slug = document.createElement('span'); slug.className = 'slug'; slug.textContent = f.slug;
-      meta.append(slug);
       li.appendChild(meta);
       li.appendChild(statTiles(f, true));
       const row = document.createElement('div'); row.className = 'row';
@@ -395,10 +373,6 @@
         mk('a_regsBtn', () => { regsSlug = f.slug; ss.set('admin-form', f.slug); location.hash = 'regs'; }),
         mk('a_qr', () => openQR(f))
       );
-      const open = document.createElement('a');
-      open.className = 'btn sm'; open.href = formUrl(f.slug); open.target = '_blank'; open.rel = 'noopener';
-      open.textContent = t('openReg');
-      row.appendChild(open);
       li.appendChild(row);
       ul.appendChild(li);
     });
@@ -411,14 +385,11 @@
     $('feTitle').textContent = t(slug ? 'a_editForm' : 'a_newForm');
     $('fe-title').value = f.title || '';
     $('fe-subtitle').value = f.subtitle || '';
-    $('fe-slug').value = f.slug || '';
-    $('fe-slug').disabled = !!slug;
     $('fe-deadline').value = f.deadline || '';
-    setSeg($('fe-status'), f.status || 'auto');
+    setSeg($('fe-status'), f.status === 'closed' ? 'closed' : 'auto');
     $('fe-when').value = f.when || '';
     $('fe-where').value = f.where || '';
     $('fe-details').value = f.details || '';
-    $('fe-prefix').value = slug ? (f.codePrefix || '') : '';
     $('fe-capacity').value = f.capacity ? f.capacity : '';
     $('feDelete').hidden = !slug;
     $('feErr').hidden = true;
@@ -427,6 +398,13 @@
   }
 
   function closeEditor() { editing = null; renderForms(); }
+
+  // Link name for a new form, e.g. f-20261204-k3x
+  function newSlug() {
+    const d = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    return 'f-' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + Math.random().toString(36).slice(2, 5);
+  }
 
   $('newFormBtn').addEventListener('click', () => openEditor(''));
   $('feCancel').addEventListener('click', closeEditor);
@@ -437,7 +415,7 @@
     $('feErr').hidden = true;
     const isNew = !editing;
     const form = {
-      slug: $('fe-slug').value.trim(),
+      slug: editing || newSlug(),
       title: $('fe-title').value.trim(),
       subtitle: $('fe-subtitle').value.trim(),
       deadline: $('fe-deadline').value,
@@ -445,11 +423,10 @@
       when: $('fe-when').value.trim(),
       where: $('fe-where').value.trim(),
       details: $('fe-details').value,
-      codePrefix: $('fe-prefix').value.trim(),
+      codePrefix: (forms.find((x) => x.slug === editing) || {}).codePrefix || 'REG',
       capacity: $('fe-capacity').value.trim()
     };
     if (!form.title) { showErr($('feErr'), t('e_missing')); $('fe-title').focus(); return; }
-    if (!/^[A-Za-z0-9][A-Za-z0-9-]{1,59}$/.test(form.slug)) { showErr($('feErr'), t('e_bad_slug')); $('fe-slug').focus(); return; }
     busy($('feSave'), true);
     try {
       await call('forms.save', { form: form, isNew: isNew });
@@ -530,8 +507,17 @@
     const tiles = $('regsTiles');
     tiles.replaceWith(Object.assign(statTiles(f || { registered: regs.length, attended: 0, reserve: 0, capacity: 0 }, false), { id: 'regsTiles' }));
     $('repOrg').textContent = App.orgName();
-    $('repTitle').textContent = t('reportFor') + ' — ' + (f ? f.title : '');
+    $('repTitle').textContent = f ? f.title : '';
+    const hasCap = !!(f && f.capacity);
+    if (!hasCap && filter === 'reserve') filter = 'all';
+    $('regsFilter').querySelector('[data-v="reserve"]').hidden = !hasCap;
     setSeg($('regsFilter'), filter);
+
+    // Columns: number, [seat], name, workplace, phone, code, attendance, actions
+    const head = $('regsHead');
+    head.textContent = '';
+    [['a_seq'], hasCap ? ['a_seatStatus'] : null, ['name'], ['work'], ['phone'], ['colCode'], ['a_attendance'], ['', 'no-print']]
+      .filter(Boolean).forEach(([k, cls]) => { const th = document.createElement('th'); th.textContent = k ? t(k) : ''; if (cls) th.className = cls; head.appendChild(th); });
 
     const q = App.asciiDigits($('regsSearch').value).trim().toLowerCase();
     const tb = $('regsBody');
@@ -549,18 +535,19 @@
       const seat = document.createElement('span'); seat.className = 'seat' + (r.reserve ? ' reserve' : '');
       seat.textContent = t(r.reserve ? 'reserveLabel' : 'a_confirmed');
       tdSeat.appendChild(seat);
-      tr.append(tdSeq, tdSeat);
-      [r.code, r.name, r.work, r.phone, r.email, r.time].forEach((v, c) => {
+      tr.appendChild(tdSeq);
+      if (hasCap) tr.appendChild(tdSeat);
+      [[r.name], [r.work], [r.phone, 'ltr'], [r.code, 'ltr']].forEach(([v, cls]) => {
         const td = document.createElement('td');
-        td.textContent = v === '' || v == null ? '—' : v;
-        if (c === 0 || c >= 3) td.className = 'ltr';
+        td.textContent = v || '';
+        if (cls) td.className = cls;
         tr.appendChild(td);
       });
       const tdIn = document.createElement('td');
       const pill = document.createElement('button');
       pill.type = 'button';
       pill.className = 'in-pill no-print-btn' + (r.checkedIn ? ' yes' : '');
-      pill.textContent = r.checkedIn ? '✓ ' + r.checkedIn.slice(11) : t('a_markIn');
+      pill.textContent = r.checkedIn ? t('a_attended') + ' ' + r.checkedIn.slice(11) : t('a_markIn');
       pill.title = r.checkedIn || '';
       pill.addEventListener('click', () => toggleIn(r, pill));
       tdIn.appendChild(pill);
@@ -649,7 +636,6 @@
   $('regsForm').addEventListener('change', (e) => { regsSlug = e.target.value; ss.set('admin-form', regsSlug); $('doorForm').value = regsSlug; closeRegEditor(); loadRegs(); });
   $('regsSearch').addEventListener('input', renderRegs);
   $('regsFilter').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { filter = b.dataset.v; renderRegs(); } });
-  $('regsRefresh').addEventListener('click', loadRegs);
 
   function csvCell(v) {
     let s = String(v == null ? '' : v);
