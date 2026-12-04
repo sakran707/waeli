@@ -364,7 +364,7 @@
     const img = document.getElementById('brandLogo');
     if (img) { const u = safeUrl(S.logo_url); if (u) { img.src = u; img.hidden = false; } else img.hidden = true; }
     const link = document.getElementById('brandLink');
-    if (link) link.href = 'index.html';
+    if (link) link.href = './';
     const bn = document.getElementById('brandName'); if (bn) bn.textContent = orgName();
     const ll = document.getElementById('langLabel'); if (ll) ll.textContent = t('langBtn');
 

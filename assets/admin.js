@@ -241,7 +241,7 @@
   }
   const segVal = (el) => (el.querySelector('[aria-checked="true"]') || {}).dataset?.v;
 
-  const formUrl = (slug) => new URL('form.html?f=' + encodeURIComponent(slug), location.href).href;
+  const formUrl = (slug) => new URL(encodeURIComponent(slug), new URL('./', location.href)).href;
   const oneLine = (s) => String(s || '').replace(/\s*\n\s*/g, ' ');
 
   // ---------- auth ----------

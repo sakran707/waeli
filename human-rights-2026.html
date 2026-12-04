@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>
+  // Short links like /waeli/human-rights-2026 are served by 404.html, a copy of this page.
+  // Load files from the site root, not from the form name.
+  (function () {
+    var seg = location.pathname.split('/')[1];
+    var root = /github\.io$/.test(location.hostname) && seg ? '/' + seg + '/' : '/';
+    document.write('<base href="' + root + '">');
+  })();
+</script>
+<title>نموذج التسجيل</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;600;700&family=Readex+Pro:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/styles.css?v=13">
+<script src="config.js?v=13"></script>
+<script src="assets/common.js?v=13"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+<header class="site-header gutter" id="siteHeader"></header>
+
+<main>
+  <div class="pagehead gutter">
+    <div class="container">
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <ol>
+          <li data-home hidden><a data-i18n="home">الرئيسية</a></li>
+          <li><a href="./" data-i18n="forms">نماذج التسجيل</a></li>
+          <li><span aria-current="page" id="crumbTitle"></span></li>
+        </ol>
+      </nav>
+      <h1 id="title"></h1>
+      <p class="lead" id="subtitle" hidden></p>
+    </div>
+  </div>
+
+  <div class="section gutter">
+    <div class="container" style="display:grid;gap:20px">
+      <p class="notice warn" id="demoNote" data-i18n="demo" hidden></p>
+      <p class="notice err" id="loadErr" hidden></p>
+      <p class="muted" id="loading" data-i18n="loading">جاري التحميل…</p>
+
+      <p class="notice warn" id="fullNote" data-i18n="fullNotice" hidden></p>
+
+      <!-- Open: the form -->
+      <section class="card" id="formCard" hidden>
+        <form id="regForm" novalidate>
+          <div class="hp" aria-hidden="true">
+            <label for="f-website">Website</label>
+            <input id="f-website" name="website" tabindex="-1" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="f-name"><span data-i18n="name">الاسم الثلاثي</span><span class="req" aria-hidden="true">*</span></label>
+            <input id="f-name" name="name" type="text" autocomplete="name" required maxlength="120" aria-describedby="e-name">
+            <span class="error" id="e-name" aria-live="polite"></span>
+          </div>
+          <div class="field">
+            <label for="f-work"><span data-i18n="work">مكان العمل</span><span class="req" aria-hidden="true">*</span></label>
+            <input id="f-work" name="work" type="text" autocomplete="organization" required maxlength="160" aria-describedby="e-work">
+            <span class="error" id="e-work" aria-live="polite"></span>
+          </div>
+          <div class="field">
+            <label for="f-phone"><span data-i18n="phone">رقم الهاتف</span><span class="req" aria-hidden="true">*</span></label>
+            <input id="f-phone" name="phone" type="tel" class="ltr" inputmode="tel" autocomplete="tel" required maxlength="20" aria-describedby="e-phone">
+            <span class="error" id="e-phone" aria-live="polite"></span>
+          </div>
+          <div class="field">
+            <label for="f-email"><span data-i18n="email">البريد الالكتروني</span><span class="req" aria-hidden="true">*</span></label>
+            <input id="f-email" name="email" type="email" class="ltr" inputmode="email" autocomplete="email" required maxlength="160" aria-describedby="e-email">
+            <span class="error" id="e-email" aria-live="polite"></span>
+          </div>
+          <div class="formfoot">
+            <p class="note" data-i18n="requiredNote">الحقول المعلّمة بنجمة مطلوبة</p>
+            <p class="notice err" id="formError" role="alert" hidden></p>
+            <button type="submit" class="btn primary" id="submitBtn" data-i18n="submit">إرسال</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Closed -->
+      <section class="card" id="closedCard" hidden>
+        <div class="closedbox" role="alert">
+          <span class="lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
+          <div>
+            <h2 data-i18n="closedTitle">التسجيل مغلق</h2>
+            <p data-i18n="closedBody"></p>
+            <a class="btn" href="./" data-i18n="otherForms">عرض النماذج الأخرى</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- Registered: attendance card -->
+      <section id="doneCard" hidden aria-live="polite">
+        <div class="done">
+          <div class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+          <h2 id="doneTitle"></h2>
+          <p id="doneSub"></p>
+        </div>
+        <article class="ticket">
+          <div class="ticket-head"><img id="tLogo" alt="" hidden><span id="tOrg"></span></div>
+          <div class="ticket-body">
+            <h3 id="tTitle"></h3>
+            <p class="ticket-when" id="tWhen"></p>
+            <span class="badge" id="tBadge"></span>
+            <div class="seq" id="tSeqBox"><span data-i18n="seqLabel">تسلسلك</span><b id="tSeq"></b></div>
+            <p class="ticket-name" id="tName"></p>
+            <p class="ticket-work" id="tWork"></p>
+            <div class="qr" id="tQR"></div>
+            <p class="ticket-code" id="tCode"></p>
+          </div>
+          <div class="ticket-foot" id="tWhere"></div>
+        </article>
+        <div class="row" style="margin-top:16px">
+          <button type="button" class="btn" id="againBtn" data-i18n="again">تسجيل شخص آخر</button>
+        </div>
+      </section>
+
+      <div id="statusSlot"></div>
+
+      <section class="details" id="details" hidden>
+        <h2 data-i18n="details">تفاصيل الندوة</h2>
+        <p class="text" id="detailsText"></p>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer class="site-footer gutter" id="siteFooter"></footer>
+
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  // Form name from ?f=… or from the short link /<site>/<form-name>
+  const slug = (function () {
+    const q = new URLSearchParams(location.search).get('f');
+    if (q) return q;
+    const parts = location.pathname.split('/').filter(Boolean);
+    if (/github\.io$/.test(location.hostname)) parts.shift();
+    const last = decodeURIComponent(parts[0] || '');
+    return /\.html$/.test(last) ? '' : last;
+  })();
+  const passKey = 'pass-' + slug;
+  const fields = { name: $('f-name'), work: $('f-work'), phone: $('f-phone'), email: $('f-email') };
+  const order = ['name', 'work', 'phone', 'email'];
+  let form = null;
+  let pass = null;
+
+  function setErr(k, msgKey) {
+    fields[k].setAttribute('aria-invalid', msgKey ? 'true' : 'false');
+    const box = $('e-' + k);
+    box.dataset.msg = msgKey || '';
+    box.textContent = msgKey ? App.t(msgKey) : '';
+  }
+
+  function validate() {
+    const email = fields.email.value.trim();
+    setErr('name', fields.name.value.trim().length >= 3 ? '' : 'errName');
+    setErr('work', fields.work.value.trim().length >= 2 ? '' : 'errWork');
+    setErr('phone', App.normPhone(fields.phone.value).replace(/\D/g, '').length >= 7 ? '' : 'errPhone');
+    setErr('email', /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? '' : 'errEmail');
+    const bad = order.find((k) => fields[k].getAttribute('aria-invalid') === 'true');
+    if (bad) fields[bad].focus();
+    return !bad;
+  }
+
+  function showView() {
+    const open = form && form.open;
+    $('formCard').hidden = !(form && open && !pass);
+    $('fullNote').hidden = !(form && open && !pass && form.full);
+    $('closedCard').hidden = !(form && !open && !pass);
+    $('doneCard').hidden = !pass;
+  }
+
+  function renderPass() {
+    if (!pass || !form) return;
+    $('doneTitle').textContent = App.t(pass.duplicate ? 'dupTitle' : (pass.reserve ? 'reserveTitle' : 'doneTitle'));
+    $('doneSub').textContent = App.t(pass.reserve ? 'reserveSub' : 'doneSub');
+    $('tBadge').textContent = App.t(pass.reserve ? 'reserveLabel' : 'cardLabel');
+    $('tBadge').classList.toggle('is-reserve', !!pass.reserve);
+    document.querySelector('.done').classList.toggle('is-reserve', !!pass.reserve);
+    $('tSeq').textContent = pass.seq || '';
+    $('tSeqBox').hidden = !pass.seq;
+    $('tOrg').textContent = App.orgName();
+    const logo = App.safeUrl(App.settings.logo_url);
+    if (logo) { $('tLogo').src = logo; $('tLogo').hidden = false; }
+    $('tTitle').textContent = form.title;
+    $('tWhen').textContent = form.when || '';
+    $('tWhen').hidden = !form.when;
+    $('tName').textContent = pass.name || '';
+    $('tWork').textContent = pass.work || '';
+    $('tWork').hidden = !pass.work;
+    $('tCode').textContent = pass.code || '';
+    $('tWhere').textContent = form.where || '';
+    $('tWhere').hidden = !form.where;
+    App.drawQR($('tQR'), pass.code || '', 180);
+  }
+
+  function render() {
+    if (!form) return;
+    document.title = form.title.replace(/\n/g, ' ') + ' | ' + App.orgName();
+    $('crumbTitle').textContent = form.title.replace(/\n/g, ' ');
+    $('title').textContent = form.title;
+    $('subtitle').textContent = form.subtitle || '';
+    $('subtitle').hidden = !form.subtitle;
+    const slot = $('statusSlot');
+    slot.textContent = '';
+    slot.appendChild(App.statusLine(form));
+    $('detailsText').textContent = form.details || '';
+    $('details').hidden = !form.details;
+    order.forEach((k) => { const b = $('e-' + k); if (b.dataset.msg) b.textContent = App.t(b.dataset.msg); });
+    if (!$('submitBtn').disabled) $('submitBtn').textContent = App.t('submit');
+    renderPass();
+    showView();
+  }
+
+  $('regForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    $('formError').hidden = true;
+    if (!validate()) return;
+    const btn = $('submitBtn');
+    btn.disabled = true;
+    btn.textContent = App.t('sending');
+    try {
+      const res = await App.api({
+        action: 'register',
+        form: slug,
+        name: fields.name.value.trim(),
+        work: fields.work.value.trim(),
+        phone: App.normPhone(fields.phone.value),
+        email: fields.email.value.trim(),
+        website: $('f-website').value
+      });
+      if (res && res.error === 'closed') { await ready; form.open = false; render(); return; }
+      if (!res || !res.ok) throw new Error((res && res.error) || 'server');
+      pass = { code: res.code, name: res.name, work: res.work, seq: res.seq, reserve: !!res.reserve, duplicate: !!res.duplicate };
+      App.store.set(passKey, JSON.stringify({ code: pass.code, name: pass.name, work: pass.work, seq: pass.seq, reserve: pass.reserve }));
+      $('regForm').reset();
+      await ready;
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (err) {
+      $('formError').textContent = App.t(err instanceof TypeError ? 'errNet' : 'errServer');
+      $('formError').hidden = false;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = App.t('submit');
+    }
+  });
+
+  order.forEach((k) => fields[k].addEventListener('input', () => {
+    if (fields[k].getAttribute('aria-invalid') === 'true') setErr(k, '');
+  }));
+
+  $('againBtn').addEventListener('click', () => {
+    App.store.del(passKey);
+    pass = null;
+    render();
+    fields.name.focus();
+  });
+
+  document.addEventListener('langchange', render);
+
+  try { const saved = JSON.parse(App.store.get(passKey) || 'null'); if (saved && saved.code) pass = saved; } catch (e) { /* ignore */ }
+
+  const doneLoading = () => { $('loading').hidden = true; };
+  let markReady;
+  const ready = new Promise((r) => { markReady = r; });
+
+  // The fields never change, so show them at once; the title and status fill in
+  // when the sheet answers (about 3 s on a first visit, instantly after that).
+  if (slug && !pass) $('formCard').hidden = false;
+
+  App.loadSite((forms, cached) => {
+    const f = forms.find((x) => x.slug === slug) || null;
+    if (!f && cached) return; // wait for fresh data before saying "not found"
+    doneLoading();
+    form = f;
+    if (!form) {
+      $('formCard').hidden = true;
+      $('loadErr').textContent = App.t('notFound'); $('loadErr').hidden = false; $('title').textContent = App.t('notFound');
+      return;
+    }
+    render();
+    markReady();
+  }, () => { doneLoading(); $('loadErr').textContent = App.t('loadErr'); $('loadErr').hidden = false; });
+})();
+</script>
+</body>
+</html>

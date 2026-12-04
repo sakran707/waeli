@@ -7,9 +7,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;600;700&family=Readex+Pro:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="assets/styles.css?v=12">
-<script src="config.js?v=12"></script>
-<script src="assets/common.js?v=12"></script>
+<link rel="stylesheet" href="assets/styles.css?v=13">
+<script src="config.js?v=13"></script>
+<script src="assets/common.js?v=13"></script>
 </head>
 <body>
 <header class="site-header gutter" id="siteHeader"></header>
@@ -58,7 +58,7 @@
     sorted.forEach((f) => {
       const li = document.createElement('li');
       const a = document.createElement('a');
-      a.href = 'form.html?f=' + encodeURIComponent(f.slug);
+      a.href = encodeURIComponent(f.slug);
       const body = document.createElement('div');
       const h = document.createElement('h2'); h.textContent = f.title;
       body.appendChild(h);

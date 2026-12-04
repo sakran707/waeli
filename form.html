@@ -3,13 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>
+  // Short links like /waeli/human-rights-2026 are served by 404.html, a copy of this page.
+  // Load files from the site root, not from the form name.
+  (function () {
+    var seg = location.pathname.split('/')[1];
+    var root = /github\.io$/.test(location.hostname) && seg ? '/' + seg + '/' : '/';
+    document.write('<base href="' + root + '">');
+  })();
+</script>
 <title>نموذج التسجيل</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;600;700&family=Readex+Pro:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="assets/styles.css?v=12">
-<script src="config.js?v=12"></script>
-<script src="assets/common.js?v=12"></script>
+<link rel="stylesheet" href="assets/styles.css?v=13">
+<script src="config.js?v=13"></script>
+<script src="assets/common.js?v=13"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
@@ -21,7 +30,7 @@
       <nav class="crumbs" aria-label="Breadcrumb">
         <ol>
           <li data-home hidden><a data-i18n="home">الرئيسية</a></li>
-          <li><a href="index.html" data-i18n="forms">نماذج التسجيل</a></li>
+          <li><a href="./" data-i18n="forms">نماذج التسجيل</a></li>
           <li><span aria-current="page" id="crumbTitle"></span></li>
         </ol>
       </nav>
@@ -80,7 +89,7 @@
           <div>
             <h2 data-i18n="closedTitle">التسجيل مغلق</h2>
             <p data-i18n="closedBody"></p>
-            <a class="btn" href="index.html" data-i18n="otherForms">عرض النماذج الأخرى</a>
+            <a class="btn" href="./" data-i18n="otherForms">عرض النماذج الأخرى</a>
           </div>
         </div>
       </section>
@@ -126,7 +135,15 @@
 <script>
 (function () {
   const $ = (id) => document.getElementById(id);
-  const slug = new URLSearchParams(location.search).get('f') || '';
+  // Form name from ?f=… or from the short link /<site>/<form-name>
+  const slug = (function () {
+    const q = new URLSearchParams(location.search).get('f');
+    if (q) return q;
+    const parts = location.pathname.split('/').filter(Boolean);
+    if (/github\.io$/.test(location.hostname)) parts.shift();
+    const last = decodeURIComponent(parts[0] || '');
+    return /\.html$/.test(last) ? '' : last;
+  })();
   const passKey = 'pass-' + slug;
   const fields = { name: $('f-name'), work: $('f-work'), phone: $('f-phone'), email: $('f-email') };
   const order = ['name', 'work', 'phone', 'email'];
