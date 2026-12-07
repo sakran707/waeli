@@ -417,7 +417,7 @@
     $('fe-capacity').value = f.capacity ? f.capacity : '';
     $('fe-startsAt').value = (f.startsAt || '').slice(0, 16);
     $('fe-mapUrl').value = f.mapUrl || '';
-    setSeg($('fe-certOpen'), f.certOpen ? '1' : '0');
+    setSeg($('fe-certOpen'), f.certOpen === false ? '0' : '1'); // on unless turned off
     $('fe-certTitle').value = f.certTitle || 'شهادة مشاركة';
     $('fe-certIntro').value = f.certIntro || 'تمنح مؤسسة الوائلي الفكرية هذه الشهادة إلى';
     $('fe-certBody').value = f.certBody || 'تقديراً لمشاركتكم في\n«{العنوان}»';

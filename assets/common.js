@@ -66,6 +66,7 @@
       again: 'تسجيل شخص آخر',
       saveCard: 'حفظ البطاقة',
       getCert: 'شهادة المشاركة',
+      certReady: 'شهادتك جاهزة',
       cdTitle: 'تبدأ الندوة بعد',
       cdLive: 'الندوة جارية الآن',
       cdDone: 'انتهت الندوة',
@@ -151,6 +152,7 @@
       again: 'Register someone else',
       saveCard: 'Save card',
       getCert: 'Participation certificate',
+      certReady: 'Your certificate is ready',
       cdTitle: 'The seminar starts in',
       cdLive: 'The seminar is on now',
       cdDone: 'The seminar has ended',
@@ -294,7 +296,7 @@
   const withOpen = (f) => {
     const st = (f.status || 'auto').toLowerCase();
     const capacity = Math.max(0, parseInt(f.capacity, 10) || 0);
-    f = Object.assign({ certOpen: false, certTitle: 'شهادة مشاركة', certIntro: 'تمنح مؤسسة الوائلي الفكرية هذه الشهادة إلى',
+    f = Object.assign({ certOpen: true, certTitle: 'شهادة مشاركة', certIntro: 'تمنح مؤسسة الوائلي الفكرية هذه الشهادة إلى',
       certBody: 'تقديراً لمشاركتكم في\n«{العنوان}»', certSignerName: '', certSignerTitle: 'رئيس مؤسسة الوائلي الفكرية' }, f);
     return Object.assign({}, f, { status: st, capacity: capacity, full: capacity > 0 && demoRows(f.slug).length >= capacity, open: st === 'open' || (st !== 'closed' && (!f.deadline || todayBaghdad() <= f.deadline)) });
   };

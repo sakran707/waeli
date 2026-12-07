@@ -16,9 +16,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;600;700&family=Readex+Pro:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="assets/styles.css?v=27">
-<script src="config.js?v=27"></script>
-<script src="assets/common.js?v=27"></script>
+<link rel="stylesheet" href="assets/styles.css?v=28">
+<script src="config.js?v=28"></script>
+<script src="assets/common.js?v=28"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
@@ -212,6 +212,7 @@
     $('tBadge').classList.toggle('is-reserve', !!pass.reserve);
     document.querySelector('.done').classList.toggle('is-reserve', !!pass.reserve);
     $('certLink').href = 'certificate?code=' + encodeURIComponent(pass.code || '');
+    if (certReady) { $('certLink').classList.add('dark'); $('certLink').textContent = App.t('certReady'); }
     $('tSeq').textContent = pass.seq || '';
     $('tSeqBox').hidden = !pass.seq;
     $('tOrg').textContent = App.orgName();
@@ -354,6 +355,7 @@
       if (!res || !res.ok) throw new Error((res && res.error) || 'server');
       pass = { code: res.code, name: res.name, work: res.work, seq: res.seq, reserve: !!res.reserve, duplicate: !!res.duplicate, phone: App.normPhone(fields.phone.value) };
       App.store.set(passKey, JSON.stringify({ code: pass.code, name: pass.name, work: pass.work, seq: pass.seq, reserve: pass.reserve, phone: pass.phone }));
+      passChecked = true; certReady = false; watchCert();
       $('regForm').reset();
       await ready;
       render();
@@ -505,22 +507,39 @@
   try { const saved = JSON.parse(App.store.get(passKey) || 'null'); if (saved && saved.code) pass = saved; } catch (e) { /* ignore */ }
 
   // A card saved on this phone may no longer exist (e.g. registrations were cleared).
-  // Check it once against the database (code + phone); if it is gone, show the form again.
-  let passChecked = false;
+  // Check it against the database (code + phone): if it is gone, show the form again;
+  // if the certificate is ready (attendance recorded), say so on the card.
+  let passChecked = false, certReady = false, certTimer = 0;
+  function markCertReady() {
+    certReady = true;
+    clearInterval(certTimer);
+    const a = $('certLink');
+    a.classList.add('dark');
+    a.textContent = App.t('certReady');
+  }
+  async function checkPass() {
+    if (!pass || !pass.code || !pass.phone || App.isDemo || certReady || document.hidden) return;
+    const code = pass.code;
+    try {
+      const res = await App.api({ action: 'cert', code: code, phone: pass.phone });
+      if (!pass || pass.code !== code) return;
+      if (res && res.ok) markCertReady();
+      else if (res && res.error === 'not_found') { App.store.del(passKey); pass = null; clearInterval(certTimer); render(); }
+    } catch (e) { /* offline: keep the card */ }
+  }
+  // While the card is open, look again every 2 minutes (e.g. right after the door check-in).
+  function watchCert() {
+    clearInterval(certTimer);
+    if (pass && pass.phone && !App.isDemo && !certReady) certTimer = setInterval(checkPass, 120000);
+  }
   function verifySavedPass() {
     if (passChecked || !pass || !pass.code || App.isDemo) return;
     passChecked = true;
     // Cards saved without a phone date from before registrations were cleared
     // (the phone has been saved with every card since then): drop them.
     if (!pass.phone) { App.store.del(passKey); pass = null; render(); return; }
-    const code = pass.code;
-    App.api({ action: 'cert', code: code, phone: pass.phone }).then((res) => {
-      if (res && res.error === 'not_found' && pass && pass.code === code) {
-        App.store.del(passKey);
-        pass = null;
-        render();
-      }
-    }).catch(() => { /* offline: keep the card */ });
+    checkPass();
+    watchCert();
   }
 
   const doneLoading = () => { $('loading').hidden = true; };

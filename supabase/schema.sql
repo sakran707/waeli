@@ -52,7 +52,9 @@ create table if not exists public.admin_secret (
 );
 
 -- Participation certificate settings (added later; safe to re-run).
-alter table public.forms add column if not exists cert_open boolean not null default false;
+alter table public.forms add column if not exists cert_open boolean not null default true;
+-- Certificates are on from the start: anyone whose attendance is recorded gets theirs.
+alter table public.forms alter column cert_open set default true;
 alter table public.forms add column if not exists cert_title text not null default 'شهادة مشاركة';
 alter table public.forms add column if not exists cert_intro text not null default 'تمنح مؤسسة الوائلي الفكرية هذه الشهادة إلى';
 alter table public.forms add column if not exists cert_body text not null default E'تقديراً لمشاركتكم في\n«{العنوان}»';
