@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>
+  // Short links like /waeli/human-rights-2026 are served by 404.html, a copy of this page.
+  // Load files from the site root, not from the form name.
+  (function () {
+    var seg = location.pathname.split('/')[1];
+    var root = /github\.io$/.test(location.hostname) && seg ? '/' + seg + '/' : '/';
+    document.write('<base href="' + root + '">');
+  })();
+</script>
+<title>نموذج التسجيل</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;600;700&family=Readex+Pro:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/styles.css?v=24">
+<script src="config.js?v=24"></script>
+<script src="assets/common.js?v=24"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+<header class="site-header gutter" id="siteHeader"></header>
+
+<main>
+  <div class="pagehead gutter">
+    <div class="container">
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <ol>
+          <li data-home hidden><a data-i18n="home">الرئيسية</a></li>
+          <li><a href="./" data-i18n="forms">نماذج التسجيل</a></li>
+          <li><span aria-current="page" id="crumbTitle"></span></li>
+        </ol>
+      </nav>
+      <h1 id="title"></h1>
+      <p class="lead" id="subtitle" hidden></p>
+    </div>
+  </div>
+
+  <div class="section gutter">
+    <div class="container" style="display:grid;gap:20px">
+      <p class="notice warn" id="demoNote" data-i18n="demo" hidden></p>
+      <p class="notice err" id="loadErr" hidden></p>
+      <p class="muted" id="loading" data-i18n="loading">جاري التحميل…</p>
+
+      <p class="notice warn" id="fullNote" data-i18n="fullNotice" hidden></p>
+
+      <!-- Open: the form -->
+      <section class="card" id="formCard" hidden>
+        <form id="regForm" novalidate>
+          <div class="hp" aria-hidden="true">
+            <label for="f-website">Website</label>
+            <input id="f-website" name="website" tabindex="-1" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="f-name"><span data-i18n="name">الاسم الثلاثي</span><span class="req" aria-hidden="true">*</span></label>
+            <input id="f-name" name="name" type="text" autocomplete="name" required maxlength="120" aria-describedby="e-name">
+            <span class="error" id="e-name" aria-live="polite"></span>
+          </div>
+          <div class="field">
+            <label for="f-work"><span data-i18n="work">مكان العمل</span><span class="req" aria-hidden="true">*</span></label>
+            <input id="f-work" name="work" type="text" autocomplete="organization" required maxlength="160" aria-describedby="e-work">
+            <span class="error" id="e-work" aria-live="polite"></span>
+          </div>
+          <div class="field">
+            <label for="f-phone"><span data-i18n="phone">رقم الهاتف</span><span class="req" aria-hidden="true">*</span></label>
+            <input id="f-phone" name="phone" type="tel" class="ltr" inputmode="tel" autocomplete="tel" required maxlength="20" aria-describedby="e-phone">
+            <span class="error" id="e-phone" aria-live="polite"></span>
+          </div>
+          <div class="field">
+            <label for="f-email"><span data-i18n="email">البريد الالكتروني</span></label>
+            <input id="f-email" name="email" type="email" class="ltr" inputmode="email" autocomplete="email" maxlength="160" aria-describedby="e-email">
+            <span class="error" id="e-email" aria-live="polite"></span>
+          </div>
+          <div class="formfoot">
+            <p class="note" data-i18n="requiredNote">الحقول المعلّمة بنجمة مطلوبة</p>
+            <p class="notice err" id="formError" role="alert" hidden></p>
+            <button type="submit" class="btn primary" id="submitBtn" data-i18n="submit">إرسال</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Closed -->
+      <section class="card" id="closedCard" hidden>
+        <div class="closedbox" role="alert">
+          <span class="lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
+          <div>
+            <h2 data-i18n="closedTitle">التسجيل مغلق</h2>
+            <p data-i18n="closedBody"></p>
+            <a class="btn" href="./" data-i18n="otherForms">عرض النماذج الأخرى</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- Registered: attendance card -->
+      <section id="doneCard" hidden aria-live="polite">
+        <div class="done">
+          <div class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+          <h2 id="doneTitle"></h2>
+          <p id="doneSub"></p>
+        </div>
+        <article class="ticket">
+          <div class="ticket-head"><img id="tLogo" alt="" hidden><span id="tOrg"></span></div>
+          <div class="ticket-body">
+            <h3 id="tTitle"></h3>
+            <p class="ticket-when" id="tWhen"></p>
+            <span class="badge" id="tBadge"></span>
+            <p class="ticket-name" id="tName"></p>
+            <p class="ticket-work" id="tWork"></p>
+            <div class="qr" id="tQR"></div>
+            <p class="ticket-code" id="tCode"></p>
+            <p class="seq" id="tSeqBox"><span data-i18n="seqLabel">التسلسل</span> <b id="tSeq"></b></p>
+          </div>
+          <div class="ticket-foot" id="tWhere"></div>
+        </article>
+        <div class="row" style="margin-top:16px">
+          <button type="button" class="btn dark" id="saveCardBtn" data-i18n="saveCard">حفظ البطاقة</button>
+          <a class="btn" id="certLink" data-i18n="getCert">شهادة المشاركة</a>
+          <button type="button" class="btn" id="againBtn" data-i18n="again">تسجيل شخص آخر</button>
+        </div>
+      </section>
+
+      <div id="statusSlot"></div>
+
+      <section class="details" id="details" hidden>
+        <h2 data-i18n="details">تفاصيل الندوة</h2>
+        <div class="d-body" id="detailsBody"></div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer class="site-footer gutter" id="siteFooter"></footer>
+
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  // Form name from ?f=… or from the short link /<site>/<form-name>
+  const slug = (function () {
+    const q = new URLSearchParams(location.search).get('f');
+    if (q) return q;
+    const parts = location.pathname.split('/').filter(Boolean);
+    if (/github\.io$/.test(location.hostname)) parts.shift();
+    const last = decodeURIComponent(parts[0] || '');
+    return /\.html$/.test(last) ? '' : last;
+  })();
+  const passKey = 'pass-' + slug;
+  const fields = { name: $('f-name'), work: $('f-work'), phone: $('f-phone'), email: $('f-email') };
+  const order = ['name', 'work', 'phone', 'email'];
+  let form = null;
+  let pass = null;
+
+  function setErr(k, msgKey) {
+    fields[k].setAttribute('aria-invalid', msgKey ? 'true' : 'false');
+    const box = $('e-' + k);
+    box.dataset.msg = msgKey || '';
+    box.textContent = msgKey ? App.t(msgKey) : '';
+  }
+
+  function validate() {
+    const email = fields.email.value.trim();
+    setErr('name', fields.name.value.trim().length >= 3 ? '' : 'errName');
+    setErr('work', fields.work.value.trim().length >= 2 ? '' : 'errWork');
+    setErr('phone', App.normPhone(fields.phone.value).replace(/\D/g, '').length >= 7 ? '' : 'errPhone');
+    setErr('email', !email || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? '' : 'errEmail');
+    const bad = order.find((k) => fields[k].getAttribute('aria-invalid') === 'true');
+    if (bad) fields[bad].focus();
+    return !bad;
+  }
+
+  function showView() {
+    const open = form && form.open;
+    $('formCard').hidden = !(form && open && !pass);
+    $('fullNote').hidden = !(form && open && !pass && form.full);
+    $('closedCard').hidden = !(form && !open && !pass);
+    $('doneCard').hidden = !pass;
+  }
+
+  function renderPass() {
+    if (!pass || !form) return;
+    $('doneTitle').textContent = App.t(pass.duplicate ? 'dupTitle' : (pass.reserve ? 'reserveTitle' : 'doneTitle'));
+    $('doneSub').textContent = App.t(pass.reserve ? 'reserveSub' : 'doneSub');
+    $('tBadge').textContent = App.t(pass.reserve ? 'reserveLabel' : 'cardLabel');
+    $('tBadge').classList.toggle('is-reserve', !!pass.reserve);
+    document.querySelector('.done').classList.toggle('is-reserve', !!pass.reserve);
+    $('certLink').href = 'certificate?code=' + encodeURIComponent(pass.code || '');
+    $('tSeq').textContent = pass.seq || '';
+    $('tSeqBox').hidden = !pass.seq;
+    $('tOrg').textContent = App.orgName();
+    const logo = App.safeUrl(App.settings.logo_url);
+    if (logo) { $('tLogo').src = logo; $('tLogo').hidden = false; }
+    $('tTitle').textContent = form.title;
+    $('tWhen').textContent = form.when || '';
+    $('tWhen').hidden = !form.when;
+    $('tName').textContent = pass.name || '';
+    $('tWork').textContent = pass.work || '';
+    $('tWork').hidden = !pass.work;
+    $('tCode').textContent = pass.code || '';
+    $('tWhere').textContent = form.where || '';
+    $('tWhere').hidden = !form.where;
+    App.drawQR($('tQR'), pass.code || '', 180);
+  }
+
+  // Announcement text is shown exactly as written; only the layout is decided here.
+  // Paragraphs (split by a blank line) become: a label (ends with ":" or "؛"),
+  // a quoted title (starts with 《 or «), a standalone line, or a card.
+  // Inside a card: an opening "…:" line is a caption, names that start with an
+  // academic title are bold (else the first line is), 🔸/• lines are list items,
+  // https links are clickable, and a lone "و" is a small connector.
+  function renderDetails(text) {
+    const box = $('detailsBody');
+    box.textContent = '';
+    const paras = String(text || '').replace(/\r/g, '').split(/\n[ \t]*\n/)
+      .map((p) => p.replace(/^\n+|\n+$/g, '')).filter((p) => p.trim());
+    const isCap = (s) => /[:：؛;]\s*$/.test(s);
+    const isQuote = (s) => /^\s*[《«]/.test(s);
+    const isConn = (s) => s.trim().length <= 2;
+    const isItem = (s) => /^\s*(🔸|🔹|•|▪|-)/.test(s);
+    const isUrl = (s) => /^https:\/\/\S+$/.test(s.trim());
+    const isName = (s) => /^\s*(الدكتور|الدكتورة|د\.|أ\.|م\.|الشيخ|السيد|الأستاذ|الأستاذة)/.test(s);
+    const lineEl = (tag, cls, txt) => { const el = document.createElement(tag); if (cls) el.className = cls; el.textContent = txt; return el; };
+    const block = (cls, lines) => { const d = document.createElement('div'); d.className = cls; lines.forEach((l) => d.appendChild(lineEl('span', '', l))); return d; };
+    let group = null;
+    const flush = () => { group = null; };
+
+    paras.forEach((p) => {
+      const lines = p.split('\n');
+      if (isQuote(p)) { box.appendChild(block('d-quote', lines)); flush(); return; }
+      if (lines.length === 1) {
+        if (isCap(p)) box.appendChild(block('d-label', lines));
+        else if (isConn(p)) box.appendChild(block('d-conn', lines));
+        else box.appendChild(block('d-line', lines));
+        flush();
+        return;
+      }
+      if (lines.length <= 3 && isCap(lines[lines.length - 1]) && !lines.some(isName)) {
+        box.appendChild(block('d-label', lines)); flush(); return;
+      }
+      if (!group) { group = document.createElement('div'); group.className = 'd-cards'; box.appendChild(group); }
+      const card = document.createElement('div');
+      card.className = 'd-card';
+      const capAt = isCap(lines[0]) ? 0 : -1;
+      const named = lines.some(isName);
+      const listy = lines.some(isItem);
+      let titleDone = false;
+      lines.forEach((ln, i) => {
+        if (i === capAt) { card.appendChild(lineEl('span', 'd-cap', ln)); return; }
+        if (isUrl(ln)) {
+          const a = lineEl('a', 'd-link', ln.trim()); a.href = ln.trim(); a.target = '_blank'; a.rel = 'noopener';
+          card.appendChild(a); return;
+        }
+        if (isItem(ln)) { card.appendChild(lineEl('span', 'd-item', ln)); return; }
+        if (isConn(ln)) { card.appendChild(lineEl('span', 'd-conn', ln)); return; }
+        const bold = named ? isName(ln) : (!titleDone && !listy);
+        if (bold) titleDone = true;
+        card.appendChild(lineEl(bold ? 'strong' : 'span', '', ln));
+      });
+      group.appendChild(card);
+    });
+  }
+
+  function render() {
+    if (!form) return;
+    document.title = form.title.replace(/\n/g, ' ') + ' | ' + App.orgName();
+    $('crumbTitle').textContent = form.title.replace(/\n/g, ' ');
+    $('title').textContent = form.title;
+    $('subtitle').textContent = form.subtitle || '';
+    $('subtitle').hidden = !form.subtitle;
+    const slot = $('statusSlot');
+    slot.textContent = '';
+    slot.appendChild(App.statusLine(form));
+    renderDetails(form.details);
+    $('details').hidden = !form.details;
+    order.forEach((k) => { const b = $('e-' + k); if (b.dataset.msg) b.textContent = App.t(b.dataset.msg); });
+    if (!$('submitBtn').disabled) $('submitBtn').textContent = App.t('submit');
+    renderPass();
+    showView();
+  }
+
+  $('regForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    $('formError').hidden = true;
+    if (!validate()) return;
+    const btn = $('submitBtn');
+    btn.disabled = true;
+    btn.textContent = App.t('sending');
+    try {
+      const res = await App.api({
+        action: 'register',
+        form: slug,
+        name: fields.name.value.trim(),
+        work: fields.work.value.trim(),
+        phone: App.normPhone(fields.phone.value),
+        email: fields.email.value.trim(),
+        website: $('f-website').value
+      });
+      if (res && res.error === 'closed') { await ready; form.open = false; render(); return; }
+      if (!res || !res.ok) throw new Error((res && res.error) || 'server');
+      pass = { code: res.code, name: res.name, work: res.work, seq: res.seq, reserve: !!res.reserve, duplicate: !!res.duplicate, phone: App.normPhone(fields.phone.value) };
+      App.store.set(passKey, JSON.stringify({ code: pass.code, name: pass.name, work: pass.work, seq: pass.seq, reserve: pass.reserve, phone: pass.phone }));
+      $('regForm').reset();
+      await ready;
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (err) {
+      $('formError').textContent = App.t(err instanceof TypeError ? 'errNet' : 'errServer');
+      $('formError').hidden = false;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = App.t('submit');
+    }
+  });
+
+  order.forEach((k) => fields[k].addEventListener('input', () => {
+    if (fields[k].getAttribute('aria-invalid') === 'true') setErr(k, '');
+  }));
+
+  // ---- Save the card as an image (drawn on a canvas so Arabic text renders natively).
+  const CARD = { bg: '#f6f4ef', surface: '#ffffff', ink: '#13202f', muted: '#5d6876', line: '#e4dfd3', navy: '#0b2a4f',
+    badgeBg: '#f3e9cc', badgeInk: '#6e5312', warnBg: '#faf0d7', warnInk: '#7a5600' };
+  const DISPLAY = '"Noto Kufi Arabic", "Readex Pro", sans-serif';
+  const BODY = '"Readex Pro", "Noto Kufi Arabic", sans-serif';
+
+  function wrapLines(ctx, text, font, maxW) {
+    ctx.font = font;
+    const out = [];
+    String(text || '').split('\n').forEach((para) => {
+      const words = para.trim().split(/\s+/).filter(Boolean);
+      let line = '';
+      words.forEach((w) => {
+        const test = line ? line + ' ' + w : w;
+        if (ctx.measureText(test).width > maxW && line) { out.push(line); line = w; } else line = test;
+      });
+      if (line) out.push(line);
+    });
+    return out;
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+
+  async function cardCanvas() {
+    try { await document.fonts.ready; } catch (e) { /* draw with fallback fonts */ }
+    const W = 1080, M = 60, CW = W - M * 2, cx = W / 2, inner = CW - 120;
+    const c = document.createElement('canvas');
+    const ctx = c.getContext('2d');
+    ctx.direction = App.lang === 'ar' ? 'rtl' : 'ltr';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    // Measure first, then draw at the same positions.
+    const title = wrapLines(ctx, form.title, '600 50px ' + DISPLAY, inner);
+    const when = wrapLines(ctx, form.when, '400 32px ' + BODY, inner);
+    const name = wrapLines(ctx, pass.name, '700 70px ' + DISPLAY, inner);
+    const work = wrapLines(ctx, pass.work, '500 40px ' + BODY, inner);
+    const where = wrapLines(ctx, form.where, '400 30px ' + BODY, inner);
+    const QR = 440, HEAD = 150;
+    const H = M + HEAD + 60 + title.length * 74 + (when.length ? 20 + when.length * 48 : 0) + 40 + 64
+      + 30 + name.length * 96 + work.length * 58 + 40 + QR + 40 + 60 + (pass.seq ? 50 : 0)
+      + (where.length ? 50 + where.length * 46 : 0) + 50 + M;
+    c.width = W; c.height = H;
+    ctx.direction = App.lang === 'ar' ? 'rtl' : 'ltr';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    ctx.fillStyle = CARD.bg; ctx.fillRect(0, 0, W, H);
+    roundRect(ctx, M, M, CW, H - M * 2, 40); ctx.fillStyle = CARD.surface; ctx.fill();
+    ctx.save(); roundRect(ctx, M, M, CW, H - M * 2, 40); ctx.clip();
+    ctx.fillStyle = CARD.navy; ctx.fillRect(M, M, CW, HEAD); ctx.restore();
+    ctx.fillStyle = '#ffffff'; ctx.font = '600 44px ' + DISPLAY; ctx.fillText(App.orgName(), cx, M + HEAD / 2);
+
+    let y = M + HEAD + 60;
+    const lines = (arr, font, color, lh) => { ctx.font = font; ctx.fillStyle = color; arr.forEach((l) => { ctx.fillText(l, cx, y + lh / 2); y += lh; }); };
+    lines(title, '600 50px ' + DISPLAY, CARD.ink, 74);
+    if (when.length) { y += 20; lines(when, '400 32px ' + BODY, CARD.muted, 48); }
+
+    // Badge
+    y += 40;
+    const badge = App.t(pass.reserve ? 'reserveLabel' : 'cardLabel');
+    ctx.font = '600 32px ' + BODY;
+    const bw = ctx.measureText(badge).width + 64;
+    roundRect(ctx, cx - bw / 2, y, bw, 64, 32); ctx.fillStyle = pass.reserve ? CARD.warnBg : CARD.badgeBg; ctx.fill();
+    ctx.fillStyle = pass.reserve ? CARD.warnInk : CARD.badgeInk; ctx.fillText(badge, cx, y + 32);
+    y += 64;
+
+    y += 30;
+    lines(name, '700 70px ' + DISPLAY, CARD.ink, 96);
+    lines(work, '500 40px ' + BODY, CARD.muted, 58);
+
+    // QR from the one already drawn on the page
+    y += 40;
+    const src = $('tQR').querySelector('canvas') || $('tQR').querySelector('img');
+    roundRect(ctx, cx - QR / 2, y, QR, QR, 28); ctx.fillStyle = '#ffffff'; ctx.fill();
+    ctx.strokeStyle = CARD.line; ctx.lineWidth = 3; ctx.stroke();
+    if (src) { ctx.imageSmoothingEnabled = false; ctx.drawImage(src, cx - QR / 2 + 30, y + 30, QR - 60, QR - 60); }
+    y += QR + 40;
+
+    ctx.direction = 'ltr';
+    ctx.font = '700 44px ui-monospace, Menlo, Consolas, monospace'; ctx.fillStyle = CARD.navy;
+    ctx.fillText(pass.code || '', cx, y + 30); y += 60;
+    ctx.direction = App.lang === 'ar' ? 'rtl' : 'ltr';
+    if (pass.seq) { ctx.font = '400 28px ' + BODY; ctx.fillStyle = CARD.muted; ctx.fillText(App.t('seqLabel') + ' ' + pass.seq, cx, y + 20); y += 50; }
+
+    if (where.length) {
+      y += 25;
+      ctx.setLineDash([12, 10]); ctx.strokeStyle = CARD.line; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(M + 40, y); ctx.lineTo(W - M - 40, y); ctx.stroke(); ctx.setLineDash([]);
+      y += 25;
+      lines(where, '400 30px ' + BODY, CARD.muted, 46);
+    }
+    return c;
+  }
+
+  $('saveCardBtn').addEventListener('click', async () => {
+    const btn = $('saveCardBtn');
+    btn.disabled = true;
+    try {
+      const canvas = await cardCanvas();
+      const blob = await new Promise((r) => canvas.toBlob(r, 'image/png'));
+      const fileName = (pass.code || 'card') + '.png';
+      const file = new File([blob], fileName, { type: 'image/png' });
+      // Phones: the share sheet offers "Save image" to the photo library.
+      if (navigator.canShare && navigator.canShare({ files: [file] }) && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+        try { await navigator.share({ files: [file], title: form.title.replace(/\n/g, ' ') }); return; }
+        catch (e) { if (e && e.name === 'AbortError') return; }
+      }
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = fileName;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  $('againBtn').addEventListener('click', () => {
+    App.store.del(passKey);
+    pass = null;
+    render();
+    fields.name.focus();
+  });
+
+  document.addEventListener('langchange', render);
+
+  try { const saved = JSON.parse(App.store.get(passKey) || 'null'); if (saved && saved.code) pass = saved; } catch (e) { /* ignore */ }
+
+  const doneLoading = () => { $('loading').hidden = true; };
+  let markReady;
+  const ready = new Promise((r) => { markReady = r; });
+
+  // The fields never change, so show them at once; the title and status fill in
+  // when the sheet answers (about 3 s on a first visit, instantly after that).
+  if (slug && !pass) $('formCard').hidden = false;
+
+  App.loadSite((forms, cached) => {
+    const f = forms.find((x) => x.slug === slug) || null;
+    if (!f && cached) return; // wait for fresh data before saying "not found"
+    doneLoading();
+    form = f;
+    if (!form) {
+      $('formCard').hidden = true;
+      $('loadErr').textContent = App.t('notFound'); $('loadErr').hidden = false; $('title').textContent = App.t('notFound');
+      return;
+    }
+    render();
+    markReady();
+  }, () => { doneLoading(); $('loadErr').textContent = App.t('loadErr'); $('loadErr').hidden = false; });
+})();
+</script>
+</body>
+</html>

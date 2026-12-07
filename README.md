@@ -4,7 +4,8 @@
 
 | لمن | الرابط |
 |---|---|
-| الحضور (ورمز QR) | https://sakran707.github.io/waeli/human-rights-2026 |
+| ندوة حقوق الإنسان (QR) | https://sakran707.github.io/waeli/human-rights-2026 |
+| ندوة الإعلام النسوي (QR) | https://sakran707.github.io/waeli/women-media-2026 |
 | قائمة النماذج | https://sakran707.github.io/waeli/ |
 | الإدارة | https://sakran707.github.io/waeli/admin |
 | شهادة المشاركة | https://sakran707.github.io/waeli/certificate |

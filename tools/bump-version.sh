@@ -9,5 +9,5 @@ for f in index.html form.html admin.html certificate.html; do
   sed -i '' "s/?v=$cur\"/?v=$next\"/g" "$f"
 done
 printf '{ "v": %s }\n' "$next" > version.json
-tools/sync-form-pages.sh human-rights-2026
+tools/sync-form-pages.sh
 echo "version $cur -> $next"
