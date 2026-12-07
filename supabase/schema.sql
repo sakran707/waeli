@@ -59,6 +59,7 @@ alter table public.forms add column if not exists cert_title text not null defau
 alter table public.forms add column if not exists cert_intro text not null default 'تمنح مؤسسة الوائلي الفكرية هذه الشهادة إلى';
 alter table public.forms add column if not exists cert_body text not null default E'تقديراً لمشاركتكم في\n«{العنوان}»';
 alter table public.forms add column if not exists cert_signer_name text not null default '';
+alter table public.forms alter column cert_signer_name set default 'الدكتور وائل الطائي';
 alter table public.forms add column if not exists cert_signer_title text not null default 'رئيس مؤسسة الوائلي الفكرية';
 -- Event start (for the date card and countdown) and map link (added later).
 alter table public.forms add column if not exists starts_at timestamptz;
@@ -151,7 +152,9 @@ language sql stable as $$
   select jsonb_build_object(
     'title', f.cert_title, 'intro', f.cert_intro,
     'body', replace(f.cert_body, '{العنوان}', regexp_replace(f.title, '\s*\n\s*', ' ', 'g')),
-    'signerName', f.cert_signer_name, 'signerTitle', f.cert_signer_title)
+    'signerName', f.cert_signer_name, 'signerTitle', f.cert_signer_title,
+    'startsAt', coalesce(to_char(f.starts_at at time zone 'Asia/Baghdad', 'YYYY-MM-DD"T"HH24:MI') || '+03:00', ''),
+    'where', f.where_text)
 $$;
 
 create or replace function private.settings_json() returns jsonb
@@ -307,7 +310,7 @@ begin
         cert_title = coalesce(nullif(private.clean(ff->>'certTitle', 120), ''), cert_title),
         cert_intro = coalesce(nullif(private.clean(ff->>'certIntro', 300), ''), cert_intro),
         cert_body = coalesce(nullif(left(btrim(coalesce(ff->>'certBody', '')), 1000), ''), cert_body),
-        cert_signer_name = coalesce(private.clean(ff->>'certSignerName', 120), cert_signer_name),
+        cert_signer_name = coalesce(nullif(private.clean(ff->>'certSignerName', 120), ''), cert_signer_name),
         cert_signer_title = coalesce(nullif(private.clean(ff->>'certSignerTitle', 160), ''), cert_signer_title),
         starts_at = case when ff ? 'startsAt' then
           case when btrim(coalesce(ff->>'startsAt', '')) ~ '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}'

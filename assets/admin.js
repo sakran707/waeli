@@ -421,7 +421,7 @@
     $('fe-certTitle').value = f.certTitle || 'شهادة مشاركة';
     $('fe-certIntro').value = f.certIntro || 'تمنح مؤسسة الوائلي الفكرية هذه الشهادة إلى';
     $('fe-certBody').value = f.certBody || 'تقديراً لمشاركتكم في\n«{العنوان}»';
-    $('fe-certSignerName').value = f.certSignerName || '';
+    $('fe-certSignerName').value = slug ? (f.certSignerName || '') : 'الدكتور وائل الطائي';
     $('fe-certSignerTitle').value = f.certSignerTitle || 'رئيس مؤسسة الوائلي الفكرية';
     $('fe-certPreview').hidden = !slug;
     if (slug) $('fe-certPreview').href = new URL('certificate?preview=' + encodeURIComponent(slug), new URL('./', location.href)).href;

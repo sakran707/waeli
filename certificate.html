@@ -7,9 +7,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;600;700&family=Readex+Pro:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="assets/styles.css?v=28">
-<script src="config.js?v=28"></script>
-<script src="assets/common.js?v=28"></script>
+<link rel="stylesheet" href="assets/styles.css?v=29">
+<script src="config.js?v=29"></script>
+<script src="assets/common.js?v=29"></script>
 <style>
   .cert-preview { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--card-shadow); background: #fff; }
   .cert-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
@@ -152,31 +152,41 @@
     // Logo
     const logoSrc = App.safeUrl(App.settings.logo_url) || 'assets/logo.jpg';
     const logo = await loadImage(logoSrc);
-    if (logo) { const lh = 320, lw = lh * logo.width / logo.height; ctx.drawImage(logo, cx - lw / 2, 150, lw, lh); }
+    if (logo) { const lh = 280, lw = lh * logo.width / logo.height; ctx.drawImage(logo, cx - lw / 2, 135, lw, lh); }
 
-    ctx.fillStyle = C.teal; ctx.font = '700 104px ' + DISPLAY; ctx.fillText(data.cert.title, cx, 590);
-    ctx.fillStyle = C.ink; ctx.font = '400 46px ' + BODY; ctx.fillText(data.cert.intro, cx, 715);
+    const text = (str, font, color, y) => { ctx.font = font; ctx.fillStyle = color; ctx.fillText(str, cx, y); };
+    text(data.cert.title, '700 100px ' + DISPLAY, C.teal, 505);
+    text(data.cert.intro, '400 44px ' + BODY, C.ink, 615);
+    text(data.name, '700 104px ' + DISPLAY, C.ink, 735);
+    ctx.fillStyle = C.gold; ctx.fillRect(cx - 280, 810, 560, 6);
 
-    ctx.fillStyle = C.ink; ctx.font = '700 108px ' + DISPLAY; ctx.fillText(data.name, cx, 845);
-    ctx.fillStyle = C.gold; ctx.fillRect(cx - 280, 925, 560, 6);
+    let y = 890;
+    wrap(ctx, data.cert.body, '400 44px ' + BODY, 1750).forEach((ln) => { text(ln, '400 44px ' + BODY, C.ink, y); y += 68; });
 
-    let y = 1005;
-    wrap(ctx, data.cert.body, '400 46px ' + BODY, 1750).forEach((ln) => {
-      ctx.fillStyle = C.ink; ctx.font = '400 46px ' + BODY; ctx.fillText(ln, cx, y); y += 74;
-    });
+    // When and where the seminar took place (from the form)
+    const parts = App.eventParts(data.cert.startsAt);
+    if (parts) {
+      y += 22;
+      const on = App.lang === 'en' ? parts.day + ' ' + parts.date + ' · ' + parts.time : 'يوم ' + parts.day + ' ' + parts.date + ' · ' + parts.time;
+      text(on, '600 40px ' + BODY, C.teal, y); y += 62;
+    }
+    String(data.cert.where || '').split('\n').map((l) => l.trim()).filter(Boolean)
+      .forEach((ln) => { text(ln, '400 36px ' + BODY, C.muted, y); y += 54; });
 
-    // Signature (right) and card code (left)
-    const sx = W - 560, sy = H - 330;
+    // Signature (left) and card code (right)
+    const sy = H - 300;
+    const sx = 640;
     ctx.strokeStyle = C.muted; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(sx - 270, sy); ctx.lineTo(sx + 270, sy); ctx.stroke();
-    if (data.cert.signerName) { ctx.fillStyle = C.ink; ctx.font = '600 40px ' + DISPLAY; ctx.fillText(data.cert.signerName, sx, sy + 60); }
-    ctx.fillStyle = C.muted; ctx.font = '500 34px ' + BODY;
-    ctx.fillText(data.cert.signerTitle, sx, sy + (data.cert.signerName ? 120 : 60));
+    ctx.beginPath(); ctx.moveTo(sx - 260, sy); ctx.lineTo(sx + 260, sy); ctx.stroke();
+    if (data.cert.signerName) { ctx.font = '700 42px ' + DISPLAY; ctx.fillStyle = C.ink; ctx.fillText(data.cert.signerName, sx, sy + 60); }
+    ctx.font = '500 34px ' + BODY; ctx.fillStyle = C.muted;
+    ctx.fillText(data.cert.signerTitle, sx, sy + (data.cert.signerName ? 118 : 60));
 
-    const kx = 560;
-    ctx.fillStyle = C.muted; ctx.font = '500 30px ' + BODY; ctx.fillText(App.t('cardCode'), kx, sy + 20);
+    const kx = W - 640;
+    ctx.font = '500 30px ' + BODY; ctx.fillStyle = C.muted; ctx.fillText(App.t('cardCode'), kx, sy + 20);
     ctx.direction = 'ltr'; ctx.fillStyle = C.teal; ctx.font = '700 36px ui-monospace, Menlo, Consolas, monospace';
     ctx.fillText(data.code, kx, sy + 75);
+    ctx.direction = 'rtl';
     return cv;
   }
 

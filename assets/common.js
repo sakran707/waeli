@@ -297,7 +297,7 @@
     const st = (f.status || 'auto').toLowerCase();
     const capacity = Math.max(0, parseInt(f.capacity, 10) || 0);
     f = Object.assign({ certOpen: true, certTitle: 'شهادة مشاركة', certIntro: 'تمنح مؤسسة الوائلي الفكرية هذه الشهادة إلى',
-      certBody: 'تقديراً لمشاركتكم في\n«{العنوان}»', certSignerName: '', certSignerTitle: 'رئيس مؤسسة الوائلي الفكرية' }, f);
+      certBody: 'تقديراً لمشاركتكم في\n«{العنوان}»', certSignerName: 'الدكتور وائل الطائي', certSignerTitle: 'رئيس مؤسسة الوائلي الفكرية' }, f);
     return Object.assign({}, f, { status: st, capacity: capacity, full: capacity > 0 && demoRows(f.slug).length >= capacity, open: st === 'open' || (st !== 'closed' && (!f.deadline || todayBaghdad() <= f.deadline)) });
   };
   const demoFormsRaw = () => jget('demo-forms', null) || (C.demoForms || []).map((f) => Object.assign({ status: 'auto' }, f));
@@ -339,7 +339,7 @@
       return demoAdd(form, o);
     }
     if (p.action === 'cert') {
-      const certOf = (f) => ({ title: f.certTitle, intro: f.certIntro, body: String(f.certBody).replace('{العنوان}', String(f.title).replace(/\s*\n\s*/g, ' ')), signerName: f.certSignerName, signerTitle: f.certSignerTitle });
+      const certOf = (f) => ({ title: f.certTitle, intro: f.certIntro, body: String(f.certBody).replace('{العنوان}', String(f.title).replace(/\s*\n\s*/g, ' ')), signerName: f.certSignerName, signerTitle: f.certSignerTitle, startsAt: f.startsAt || '', where: f.where || '' });
       if (p.preview) {
         const f = forms.find((x) => x.slug === p.preview);
         if (!p.key) return { ok: false, error: 'bad_key' };
