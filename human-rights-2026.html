@@ -16,9 +16,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;600;700&family=Readex+Pro:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="assets/styles.css?v=26">
-<script src="config.js?v=26"></script>
-<script src="assets/common.js?v=26"></script>
+<link rel="stylesheet" href="assets/styles.css?v=27">
+<script src="config.js?v=27"></script>
+<script src="assets/common.js?v=27"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
@@ -508,8 +508,11 @@
   // Check it once against the database (code + phone); if it is gone, show the form again.
   let passChecked = false;
   function verifySavedPass() {
-    if (passChecked || !pass || !pass.phone || !pass.code || App.isDemo) return;
+    if (passChecked || !pass || !pass.code || App.isDemo) return;
     passChecked = true;
+    // Cards saved without a phone date from before registrations were cleared
+    // (the phone has been saved with every card since then): drop them.
+    if (!pass.phone) { App.store.del(passKey); pass = null; render(); return; }
     const code = pass.code;
     App.api({ action: 'cert', code: code, phone: pass.phone }).then((res) => {
       if (res && res.error === 'not_found' && pass && pass.code === code) {
