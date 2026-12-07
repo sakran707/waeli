@@ -16,9 +16,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;600;700&family=Readex+Pro:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="assets/styles.css?v=25">
-<script src="config.js?v=25"></script>
-<script src="assets/common.js?v=25"></script>
+<link rel="stylesheet" href="assets/styles.css?v=26">
+<script src="config.js?v=26"></script>
+<script src="assets/common.js?v=26"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
@@ -504,6 +504,22 @@
 
   try { const saved = JSON.parse(App.store.get(passKey) || 'null'); if (saved && saved.code) pass = saved; } catch (e) { /* ignore */ }
 
+  // A card saved on this phone may no longer exist (e.g. registrations were cleared).
+  // Check it once against the database (code + phone); if it is gone, show the form again.
+  let passChecked = false;
+  function verifySavedPass() {
+    if (passChecked || !pass || !pass.phone || !pass.code || App.isDemo) return;
+    passChecked = true;
+    const code = pass.code;
+    App.api({ action: 'cert', code: code, phone: pass.phone }).then((res) => {
+      if (res && res.error === 'not_found' && pass && pass.code === code) {
+        App.store.del(passKey);
+        pass = null;
+        render();
+      }
+    }).catch(() => { /* offline: keep the card */ });
+  }
+
   const doneLoading = () => { $('loading').hidden = true; };
   let markReady;
   const ready = new Promise((r) => { markReady = r; });
@@ -524,6 +540,7 @@
     }
     render();
     markReady();
+    verifySavedPass();
   }, () => { doneLoading(); $('loadErr').textContent = App.t('loadErr'); $('loadErr').hidden = false; });
 })();
 </script>
