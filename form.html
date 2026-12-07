@@ -16,9 +16,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;600;700&family=Readex+Pro:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="assets/styles.css?v=22">
-<script src="config.js?v=22"></script>
-<script src="assets/common.js?v=22"></script>
+<link rel="stylesheet" href="assets/styles.css?v=23">
+<script src="config.js?v=23"></script>
+<script src="assets/common.js?v=23"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
@@ -203,36 +203,59 @@
     App.drawQR($('tQR'), pass.code || '', 180);
   }
 
-  // Announcement text is shown exactly as written. Layout only:
-  // paragraphs (separated by a blank line) become cards, a one-line paragraph
-  // ending with ":" becomes a section label, other one-line paragraphs stand alone.
+  // Announcement text is shown exactly as written; only the layout is decided here.
+  // Paragraphs (split by a blank line) become: a label (ends with ":" or "؛"),
+  // a quoted title (starts with 《 or «), a standalone line, or a card.
+  // Inside a card: an opening "…:" line is a caption, names that start with an
+  // academic title are bold (else the first line is), 🔸/• lines are list items,
+  // https links are clickable, and a lone "و" is a small connector.
   function renderDetails(text) {
     const box = $('detailsBody');
     box.textContent = '';
     const paras = String(text || '').replace(/\r/g, '').split(/\n[ \t]*\n/)
       .map((p) => p.replace(/^\n+|\n+$/g, '')).filter((p) => p.trim());
+    const isCap = (s) => /[:：؛;]\s*$/.test(s);
+    const isQuote = (s) => /^\s*[《«]/.test(s);
+    const isConn = (s) => s.trim().length <= 2;
+    const isItem = (s) => /^\s*(🔸|🔹|•|▪|-)/.test(s);
+    const isUrl = (s) => /^https:\/\/\S+$/.test(s.trim());
+    const isName = (s) => /^\s*(الدكتور|الدكتورة|د\.|أ\.|م\.|الشيخ|السيد|الأستاذ|الأستاذة)/.test(s);
+    const lineEl = (tag, cls, txt) => { const el = document.createElement(tag); if (cls) el.className = cls; el.textContent = txt; return el; };
+    const block = (cls, lines) => { const d = document.createElement('div'); d.className = cls; lines.forEach((l) => d.appendChild(lineEl('span', '', l))); return d; };
     let group = null;
+    const flush = () => { group = null; };
+
     paras.forEach((p) => {
       const lines = p.split('\n');
-      const endsColon = (s) => /[:：]\s*$/.test(s);
+      if (isQuote(p)) { box.appendChild(block('d-quote', lines)); flush(); return; }
       if (lines.length === 1) {
-        const el = document.createElement(endsColon(p) ? 'h3' : 'p');
-        el.className = endsColon(p) ? 'd-label' : 'd-line';
-        el.textContent = p;
-        box.appendChild(el);
-        group = null;
+        if (isCap(p)) box.appendChild(block('d-label', lines));
+        else if (isConn(p)) box.appendChild(block('d-conn', lines));
+        else box.appendChild(block('d-line', lines));
+        flush();
         return;
+      }
+      if (lines.length <= 3 && isCap(lines[lines.length - 1]) && !lines.some(isName)) {
+        box.appendChild(block('d-label', lines)); flush(); return;
       }
       if (!group) { group = document.createElement('div'); group.className = 'd-cards'; box.appendChild(group); }
       const card = document.createElement('div');
       card.className = 'd-card';
-      // The first real line (after an optional "…:" caption) is the card's title.
-      const titleAt = endsColon(lines[0]) ? 1 : 0;
+      const capAt = isCap(lines[0]) ? 0 : -1;
+      const named = lines.some(isName);
+      const listy = lines.some(isItem);
+      let titleDone = false;
       lines.forEach((ln, i) => {
-        const el = document.createElement(i === titleAt ? 'strong' : 'span');
-        if (i === 0 && titleAt === 1) el.className = 'd-cap';
-        el.textContent = ln;
-        card.appendChild(el);
+        if (i === capAt) { card.appendChild(lineEl('span', 'd-cap', ln)); return; }
+        if (isUrl(ln)) {
+          const a = lineEl('a', 'd-link', ln.trim()); a.href = ln.trim(); a.target = '_blank'; a.rel = 'noopener';
+          card.appendChild(a); return;
+        }
+        if (isItem(ln)) { card.appendChild(lineEl('span', 'd-item', ln)); return; }
+        if (isConn(ln)) { card.appendChild(lineEl('span', 'd-conn', ln)); return; }
+        const bold = named ? isName(ln) : (!titleDone && !listy);
+        if (bold) titleDone = true;
+        card.appendChild(lineEl(bold ? 'strong' : 'span', '', ln));
       });
       group.appendChild(card);
     });

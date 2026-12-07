@@ -143,7 +143,12 @@ body:not(.admin) .formfoot { text-align: center; }
 .d-card strong { font-family: var(--display); font-weight: 600; font-size: 1.05rem; color: var(--ink); }
 .d-card span { color: var(--muted); }
 .d-card .d-cap { font-size: .88rem; }
-.d-label { margin: 8px 0 0; font-size: .95rem; font-weight: 500; color: var(--muted); }
+.d-label { margin: 8px 0 0; font-size: .95rem; font-weight: 500; color: var(--muted); display: grid; }
+.d-quote { display: grid; padding: 6px 4px; font-family: var(--display); font-weight: 700; font-size: 1.2rem; line-height: 1.7; color: var(--navy); }
+.d-conn { display: grid; color: var(--muted); font-size: .85rem; }
+.d-line { display: grid; }
+.d-card .d-item { color: var(--ink); }
+.d-card .d-link { color: var(--navy); font-weight: 600; direction: ltr; word-break: break-all; text-decoration: underline; text-underline-offset: 3px; padding: 6px 0; }
 .d-line { margin: 0; font-family: var(--display); font-weight: 600; font-size: 1.05rem; color: var(--navy); }
 
 /* Forms list (index) */
