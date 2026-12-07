@@ -58,6 +58,9 @@ alter table public.forms add column if not exists cert_intro text not null defau
 alter table public.forms add column if not exists cert_body text not null default E'تقديراً لمشاركتكم في\n«{العنوان}»';
 alter table public.forms add column if not exists cert_signer_name text not null default '';
 alter table public.forms add column if not exists cert_signer_title text not null default 'رئيس مؤسسة الوائلي الفكرية';
+-- Event start (for the date card and countdown) and map link (added later).
+alter table public.forms add column if not exists starts_at timestamptz;
+alter table public.forms add column if not exists map_url text not null default '';
 
 alter table public.forms         enable row level security;
 alter table public.registrations enable row level security;
@@ -125,7 +128,9 @@ declare
     'slug', f.slug, 'title', f.title, 'subtitle', f.subtitle,
     'deadline', coalesce(to_char(f.deadline, 'YYYY-MM-DD'), ''),
     'when', f.when_text, 'where', f.where_text, 'details', f.details,
-    'open', private.is_open(f), 'full', f.capacity > 0 and n >= f.capacity);
+    'open', private.is_open(f), 'full', f.capacity > 0 and n >= f.capacity,
+    'startsAt', coalesce(to_char(f.starts_at at time zone 'Asia/Baghdad', 'YYYY-MM-DD"T"HH24:MI') || '+03:00', ''),
+    'mapUrl', f.map_url);
 begin
   if admin then
     j := j || jsonb_build_object(
@@ -301,7 +306,14 @@ begin
         cert_intro = coalesce(nullif(private.clean(ff->>'certIntro', 300), ''), cert_intro),
         cert_body = coalesce(nullif(left(btrim(coalesce(ff->>'certBody', '')), 1000), ''), cert_body),
         cert_signer_name = coalesce(private.clean(ff->>'certSignerName', 120), cert_signer_name),
-        cert_signer_title = coalesce(nullif(private.clean(ff->>'certSignerTitle', 160), ''), cert_signer_title)
+        cert_signer_title = coalesce(nullif(private.clean(ff->>'certSignerTitle', 160), ''), cert_signer_title),
+        starts_at = case when ff ? 'startsAt' then
+          case when btrim(coalesce(ff->>'startsAt', '')) ~ '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}'
+            then (left(btrim(ff->>'startsAt'), 16) || ':00')::timestamp at time zone 'Asia/Baghdad' else null end
+          else starts_at end,
+        map_url = case when ff ? 'mapUrl' then
+          case when btrim(coalesce(ff->>'mapUrl', '')) ~* '^https://\S+$' then left(btrim(ff->>'mapUrl'), 500) else '' end
+          else map_url end
       where slug = v_slug;
     else
       update public.forms set
@@ -318,7 +330,14 @@ begin
         cert_intro = coalesce(nullif(private.clean(ff->>'certIntro', 300), ''), cert_intro),
         cert_body = coalesce(nullif(left(btrim(coalesce(ff->>'certBody', '')), 1000), ''), cert_body),
         cert_signer_name = case when ff ? 'certSignerName' then private.clean(ff->>'certSignerName', 120) else cert_signer_name end,
-        cert_signer_title = coalesce(nullif(private.clean(ff->>'certSignerTitle', 160), ''), cert_signer_title)
+        cert_signer_title = coalesce(nullif(private.clean(ff->>'certSignerTitle', 160), ''), cert_signer_title),
+        starts_at = case when ff ? 'startsAt' then
+          case when btrim(coalesce(ff->>'startsAt', '')) ~ '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}'
+            then (left(btrim(ff->>'startsAt'), 16) || ':00')::timestamp at time zone 'Asia/Baghdad' else null end
+          else starts_at end,
+        map_url = case when ff ? 'mapUrl' then
+          case when btrim(coalesce(ff->>'mapUrl', '')) ~* '^https://\S+$' then left(btrim(ff->>'mapUrl'), 500) else '' end
+          else map_url end
       where slug = v_slug and deleted_at is null;
       if not found then return jsonb_build_object('ok', false, 'error', 'no_form'); end if;
     end if;
@@ -489,3 +508,11 @@ on conflict (slug) do nothing;
 -- Spelling as on the foundation's logo (only replaces the earlier default).
 update public.settings set value = 'Al-Waely Intellectual Foundation'
 where key = 'org_en' and value = 'Al-Waeli Intellectual Foundation';
+
+-- Event times and map for the seeded seminar (only if not set yet).
+update public.forms set starts_at = '2026-12-10 15:00'::timestamp at time zone 'Asia/Baghdad',
+  map_url = 'https://maps.app.goo.gl/MuXchdjGgAaxHcPz7'
+where slug = 'human-rights-2026' and starts_at is null;
+update public.forms set starts_at = '2026-12-12 15:00'::timestamp at time zone 'Asia/Baghdad',
+  map_url = 'https://maps.app.goo.gl/MuXchdjGgAaxHcPz7'
+where slug = 'women-media-2026' and starts_at is null;

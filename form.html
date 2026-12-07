@@ -16,9 +16,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;600;700&family=Readex+Pro:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="assets/styles.css?v=24">
-<script src="config.js?v=24"></script>
-<script src="assets/common.js?v=24"></script>
+<link rel="stylesheet" href="assets/styles.css?v=25">
+<script src="config.js?v=25"></script>
+<script src="assets/common.js?v=25"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
@@ -44,6 +44,32 @@
       <p class="notice warn" id="demoNote" data-i18n="demo" hidden></p>
       <p class="notice err" id="loadErr" hidden></p>
       <p class="muted" id="loading" data-i18n="loading">جاري التحميل…</p>
+
+      <section class="event-card" id="eventCard" hidden>
+        <div class="cd" id="cd" hidden>
+          <p class="cd-title" id="cdTitle"></p>
+          <div class="cd-boxes" id="cdBoxes">
+            <div><b id="cdD">0</b><span data-i18n="cdDays">يوم</span></div>
+            <div><b id="cdH">0</b><span data-i18n="cdHours">ساعة</span></div>
+            <div><b id="cdM">0</b><span data-i18n="cdMinutes">دقيقة</span></div>
+            <div><b id="cdS">0</b><span data-i18n="cdSeconds">ثانية</span></div>
+          </div>
+        </div>
+        <ul class="ev-rows">
+          <li id="evDateRow" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+            <div><b id="evDay"></b><span id="evDate"></span></div>
+          </li>
+          <li id="evTimeRow" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
+            <div><b id="evTime"></b></div>
+          </li>
+          <li id="evPlaceRow" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+            <div><span id="evPlace"></span><a class="btn sm" id="evMap" target="_blank" rel="noopener" data-i18n="openMap" hidden>فتح الخريطة</a></div>
+          </li>
+        </ul>
+      </section>
 
       <p class="notice warn" id="fullNote" data-i18n="fullNotice" hidden></p>
 
@@ -261,8 +287,36 @@
     });
   }
 
+  // ---- Event card: date, time, place, live countdown ----
+  let cdTimer = 0;
+  function renderEvent() {
+    const parts = App.eventParts(form.startsAt);
+    $('evDateRow').hidden = $('evTimeRow').hidden = !parts;
+    if (parts) { $('evDay').textContent = parts.day; $('evDate').textContent = parts.date; $('evTime').textContent = parts.time; }
+    $('evPlace').textContent = form.where || '';
+    $('evPlaceRow').hidden = !form.where;
+    const map = /^https:\/\//.test(form.mapUrl || '') ? form.mapUrl : '';
+    $('evMap').hidden = !map;
+    if (map) $('evMap').href = map;
+    $('eventCard').hidden = !parts && !form.where;
+    tick();
+    clearInterval(cdTimer);
+    if (parts) cdTimer = setInterval(tick, 1000);
+  }
+  function tick() {
+    const c = form && App.countdown(form.startsAt);
+    $('cd').hidden = !c;
+    if (!c) return;
+    $('cd').className = 'cd is-' + c.state;
+    $('cdBoxes').hidden = c.state !== 'before';
+    $('cdTitle').textContent = App.t(c.state === 'before' ? 'cdTitle' : c.state === 'live' ? 'cdLive' : 'cdDone');
+    if (c.state === 'before') { $('cdD').textContent = c.d; $('cdH').textContent = c.h; $('cdM').textContent = c.m; $('cdS').textContent = c.s; }
+    else if (c.state === 'after') clearInterval(cdTimer);
+  }
+
   function render() {
     if (!form) return;
+    renderEvent();
     document.title = form.title.replace(/\n/g, ' ') + ' | ' + App.orgName();
     $('crumbTitle').textContent = form.title.replace(/\n/g, ' ');
     $('title').textContent = form.title;

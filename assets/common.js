@@ -66,6 +66,12 @@
       again: 'تسجيل شخص آخر',
       saveCard: 'حفظ البطاقة',
       getCert: 'شهادة المشاركة',
+      cdTitle: 'تبدأ الندوة بعد',
+      cdLive: 'الندوة جارية الآن',
+      cdDone: 'انتهت الندوة',
+      cdDays: 'يوم', cdHours: 'ساعة', cdMinutes: 'دقيقة', cdSeconds: 'ثانية',
+      openMap: 'فتح الخريطة',
+      today: 'اليوم',
       certPage: 'شهادة المشاركة',
       certLead: 'أدخل رقم هاتفك ورمز بطاقتك لعرض شهادتك.',
       cardCode: 'رمز البطاقة',
@@ -145,6 +151,12 @@
       again: 'Register someone else',
       saveCard: 'Save card',
       getCert: 'Participation certificate',
+      cdTitle: 'The seminar starts in',
+      cdLive: 'The seminar is on now',
+      cdDone: 'The seminar has ended',
+      cdDays: 'days', cdHours: 'hours', cdMinutes: 'minutes', cdSeconds: 'seconds',
+      openMap: 'Open map',
+      today: 'Today',
       certPage: 'Participation certificate',
       certLead: 'Enter your phone number and card code to see your certificate.',
       cardCode: 'Card code',
@@ -203,6 +215,50 @@
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || ''));
     if (!m) return s || '';
     return Number(m[3]) + ' ' + MONTHS[lang][Number(m[2]) - 1] + ' ' + m[1];
+  }
+
+  // ---- Event time ('2026-12-12T15:00+03:00', Baghdad local time) ----
+  const DAYS = {
+    ar: ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'],
+    en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+  };
+  function eventParts(iso) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(String(iso || ''));
+    if (!m) return null;
+    const [y, mo, d, h, mi] = m.slice(1).map(Number);
+    const wd = new Date(Date.UTC(y, mo - 1, d)).getUTCDay();
+    const h12 = ((h + 11) % 12) + 1;
+    let period;
+    if (lang === 'en') period = h < 12 ? 'AM' : 'PM';
+    else period = h < 12 ? 'صباحاً' : h < 15 ? 'ظهراً' : h < 18 ? 'عصراً' : 'مساءً';
+    return {
+      day: DAYS[lang][wd],
+      date: d + ' ' + MONTHS[lang][mo - 1] + ' ' + y,
+      time: h12 + ':' + String(mi).padStart(2, '0') + ' ' + period
+    };
+  }
+  const LIVE_MS = 3 * 3600 * 1000; // shown as "on now" for 3 hours after the start
+  function countdown(iso) {
+    const t = Date.parse(iso);
+    if (isNaN(t)) return null;
+    const ms = t - Date.now();
+    if (ms <= -LIVE_MS) return { state: 'after' };
+    if (ms <= 0) return { state: 'live' };
+    const s = Math.floor(ms / 1000);
+    return { state: 'before', ms: ms, d: Math.floor(s / 86400), h: Math.floor(s % 86400 / 3600), m: Math.floor(s % 3600 / 60), s: s % 60 };
+  }
+  // Short "in 5 days" with Arabic number agreement.
+  function arCount(n, one, two, few, many) { return n === 1 ? one : n === 2 ? two : (n <= 10 ? n + ' ' + few : n + ' ' + many); }
+  function relTime(iso) {
+    const c = countdown(iso);
+    if (!c) return '';
+    if (c.state === 'live') return t('cdLive');
+    if (c.state === 'after') return t('cdDone');
+    const en = lang === 'en';
+    if (c.d >= 1) return en ? 'in ' + c.d + (c.d === 1 ? ' day' : ' days') : 'بعد ' + arCount(c.d, 'يوم', 'يومين', 'أيام', 'يوماً');
+    if (c.h >= 1) return en ? 'in ' + c.h + (c.h === 1 ? ' hour' : ' hours') : 'بعد ' + arCount(c.h, 'ساعة', 'ساعتين', 'ساعات', 'ساعة');
+    const mm = Math.max(1, c.m);
+    return en ? 'in ' + mm + (mm === 1 ? ' minute' : ' minutes') : 'بعد ' + arCount(mm, 'دقيقة', 'دقيقتين', 'دقائق', 'دقيقة');
   }
 
   function asciiDigits(s) {
@@ -314,7 +370,8 @@
         if (p.isNew && i > -1) return { ok: false, error: 'slug_taken' };
         if (!p.isNew && i === -1) return { ok: false, error: 'no_form' };
         const clean = { slug: f.slug, title: String(f.title).trim(), subtitle: f.subtitle || '', deadline: f.deadline || '', status: ['open', 'closed', 'auto'].includes(f.status) ? f.status : 'auto', when: f.when || '', where: f.where || '', details: f.details || '', codePrefix: (String(f.codePrefix || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12)) || 'REG', capacity: Math.max(0, parseInt(f.capacity, 10) || 0),
-          certOpen: !!f.certOpen, certTitle: f.certTitle, certIntro: f.certIntro, certBody: f.certBody, certSignerName: f.certSignerName || '', certSignerTitle: f.certSignerTitle };
+          certOpen: !!f.certOpen, certTitle: f.certTitle, certIntro: f.certIntro, certBody: f.certBody, certSignerName: f.certSignerName || '', certSignerTitle: f.certSignerTitle,
+          startsAt: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(f.startsAt || '') ? f.startsAt.slice(0, 16) + '+03:00' : '', mapUrl: /^https:\/\//.test(f.mapUrl || '') ? f.mapUrl : '' };
         Object.keys(clean).forEach((k) => { if (clean[k] === undefined) delete clean[k]; });
         if (i > -1) raw[i] = clean; else raw.push(clean);
         jset('demo-forms', raw);
@@ -489,6 +546,6 @@
 
   window.App = {
     t, setLang, get lang() { return lang; }, orgName, fmtDate, statusLine,
-    getSite, getForms, loadSite, nowBaghdad, getCount, api, settings: S, safeUrl, addStrings: (o) => { Object.keys(o).forEach((l) => Object.assign(T[l], o[l])); }, normPhone, asciiDigits, drawQR, store, isDemo: !ONLINE
+    eventParts, countdown, relTime, getSite, getForms, loadSite, nowBaghdad, getCount, api, settings: S, safeUrl, addStrings: (o) => { Object.keys(o).forEach((l) => Object.assign(T[l], o[l])); }, normPhone, asciiDigits, drawQR, store, isDemo: !ONLINE
   };
 })();

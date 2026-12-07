@@ -19,6 +19,8 @@
       a_fWhen: 'الوقت',
       a_fWhere: 'المكان',
       a_fCapacity: 'عدد المقاعد',
+      a_fStartsAt: 'موعد الندوة (تاريخ ووقت بغداد)',
+      a_fMapUrl: 'رابط الخريطة',
       a_left: 'المتبقي',
       a_confirmed: 'مؤكد',
       a_seq: 'التسلسل',
@@ -114,6 +116,8 @@
       a_fWhen: 'Time',
       a_fWhere: 'Place',
       a_fCapacity: 'Seats',
+      a_fStartsAt: 'Event start (Baghdad date and time)',
+      a_fMapUrl: 'Map link',
       a_left: 'Left',
       a_confirmed: 'Confirmed',
       a_seq: 'No.',
@@ -411,6 +415,8 @@
     $('fe-where').value = f.where || '';
     $('fe-details').value = f.details || '';
     $('fe-capacity').value = f.capacity ? f.capacity : '';
+    $('fe-startsAt').value = (f.startsAt || '').slice(0, 16);
+    $('fe-mapUrl').value = f.mapUrl || '';
     setSeg($('fe-certOpen'), f.certOpen ? '1' : '0');
     $('fe-certTitle').value = f.certTitle || 'شهادة مشاركة';
     $('fe-certIntro').value = f.certIntro || 'تمنح مؤسسة الوائلي الفكرية هذه الشهادة إلى';
@@ -454,6 +460,8 @@
       details: $('fe-details').value,
       codePrefix: (forms.find((x) => x.slug === editing) || {}).codePrefix || 'REG',
       capacity: $('fe-capacity').value.trim(),
+      startsAt: $('fe-startsAt').value,
+      mapUrl: $('fe-mapUrl').value.trim(),
       certOpen: segVal($('fe-certOpen')) === '1',
       certTitle: $('fe-certTitle').value.trim(),
       certIntro: $('fe-certIntro').value.trim(),

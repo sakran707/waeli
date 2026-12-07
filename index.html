@@ -7,9 +7,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;600;700&family=Readex+Pro:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="assets/styles.css?v=24">
-<script src="config.js?v=24"></script>
-<script src="assets/common.js?v=24"></script>
+<link rel="stylesheet" href="assets/styles.css?v=25">
+<script src="config.js?v=25"></script>
+<script src="assets/common.js?v=25"></script>
 </head>
 <body>
 <header class="site-header gutter" id="siteHeader"></header>
@@ -53,26 +53,37 @@
     if (!forms) return;
     if (!forms.length) { state.textContent = App.t('noForms'); state.hidden = false; return; }
     state.hidden = true;
-    // Open forms first, then by deadline (latest first).
-    const sorted = forms.slice().sort((a, b) => (b.open - a.open) || String(b.deadline).localeCompare(String(a.deadline)));
+    // Open forms first, then the soonest event.
+    const when = (f) => Date.parse(f.startsAt) || Infinity;
+    const sorted = forms.slice().sort((a, b) => (b.open - a.open) || (when(a) - when(b)));
     sorted.forEach((f) => {
       const li = document.createElement('li');
       const a = document.createElement('a');
       a.href = encodeURIComponent(f.slug);
-      const body = document.createElement('div');
+      const parts = App.eventParts(f.startsAt);
+      if (parts) {
+        const top = document.createElement('div'); top.className = 'fl-top';
+        const d = document.createElement('span'); d.className = 'fl-date';
+        d.textContent = parts.day + ' ' + parts.date + ' · ' + parts.time;
+        const r = document.createElement('span'); r.className = 'fl-rel'; r.dataset.at = f.startsAt;
+        r.textContent = App.relTime(f.startsAt);
+        top.append(d, r);
+        a.appendChild(top);
+      }
       const h = document.createElement('h2'); h.textContent = f.title;
-      body.appendChild(h);
-      if (f.subtitle) { const s = document.createElement('p'); s.className = 'sub'; s.textContent = f.subtitle; body.appendChild(s); }
-      body.appendChild(App.statusLine(f));
+      a.appendChild(h);
+      if (f.subtitle) { const s = document.createElement('p'); s.className = 'sub'; s.textContent = f.subtitle; a.appendChild(s); }
+      a.appendChild(App.statusLine(f));
       const go = document.createElement('span');
-      go.className = 'go';
-      go.setAttribute('aria-label', App.t('openForm'));
-      go.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 17L7 7M7 16V7h9"/></svg>';
-      a.append(body, go);
+      go.className = 'fl-go';
+      go.textContent = App.t('openForm');
+      a.appendChild(go);
       li.appendChild(a);
       list.appendChild(li);
     });
   }
+  // Keep "in 5 days" current.
+  setInterval(() => document.querySelectorAll('.fl-rel').forEach((el) => { el.textContent = App.relTime(el.dataset.at); }), 60000);
 
   document.addEventListener('langchange', render);
   App.loadSite((f) => { forms = f; render(); }, () => { failed = true; render(); });

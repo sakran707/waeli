@@ -8,10 +8,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;600;700&family=Readex+Pro:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="assets/styles.css?v=24">
-<link rel="stylesheet" href="assets/admin.css?v=24">
-<script src="config.js?v=24"></script>
-<script src="assets/common.js?v=24"></script>
+<link rel="stylesheet" href="assets/styles.css?v=25">
+<link rel="stylesheet" href="assets/admin.css?v=25">
+<script src="config.js?v=25"></script>
+<script src="assets/common.js?v=25"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body class="admin">
@@ -83,6 +83,14 @@
               <div class="field">
                 <label for="fe-deadline" data-i18n="a_fDeadline">آخر موعد</label>
                 <input id="fe-deadline" type="date" class="ltr">
+              </div>
+              <div class="field">
+                <label for="fe-startsAt" data-i18n="a_fStartsAt">موعد الندوة</label>
+                <input id="fe-startsAt" type="datetime-local" class="ltr">
+              </div>
+              <div class="field">
+                <label for="fe-mapUrl" data-i18n="a_fMapUrl">رابط الخريطة</label>
+                <input id="fe-mapUrl" class="ltr" maxlength="500" placeholder="https://maps.app.goo.gl/…">
               </div>
               <div class="field">
                 <label for="fe-capacity" data-i18n="a_fCapacity">عدد المقاعد</label>
@@ -277,6 +285,6 @@
 </main>
 
 <footer class="site-footer gutter no-print" id="siteFooter"></footer>
-<script src="assets/admin.js?v=24"></script>
+<script src="assets/admin.js?v=25"></script>
 </body>
 </html>
