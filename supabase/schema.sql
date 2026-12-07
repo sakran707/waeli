@@ -64,6 +64,9 @@ alter table public.forms add column if not exists cert_signer_title text not nul
 -- Event start (for the date card and countdown) and map link (added later).
 alter table public.forms add column if not exists starts_at timestamptz;
 alter table public.forms add column if not exists map_url text not null default '';
+-- Secret per registration, printed as a QR on the certificate to prove it is genuine.
+alter table public.registrations add column if not exists verify_token uuid not null default gen_random_uuid();
+create unique index if not exists registrations_verify_token on public.registrations (verify_token);
 
 alter table public.forms         enable row level security;
 alter table public.registrations enable row level security;
@@ -257,7 +260,7 @@ begin
       if not private.is_admin(p->>'key') then perform pg_sleep(0.3); return jsonb_build_object('ok', false, 'error', 'bad_key'); end if;
       select * into f from public.forms where slug = p->>'preview' and deleted_at is null;
       if not found then return jsonb_build_object('ok', false, 'error', 'no_form'); end if;
-      return jsonb_build_object('ok', true, 'name', 'الاسم الثلاثي', 'code', f.code_prefix || '-0000-00000', 'cert', private.cert_json(f));
+      return jsonb_build_object('ok', true, 'name', 'الاسم الثلاثي', 'code', f.code_prefix || '-0000-00000', 'verify', 'preview', 'cert', private.cert_json(f));
     end if;
     select * into r from public.registrations where code = v_code and phone = private.norm_phone(p->>'phone');
     if not found then
@@ -268,7 +271,22 @@ begin
     if not found then return jsonb_build_object('ok', false, 'error', 'no_form'); end if;
     if not f.cert_open then return jsonb_build_object('ok', false, 'error', 'not_open'); end if;
     if r.checked_in is null then return jsonb_build_object('ok', false, 'error', 'not_attended'); end if;
-    return jsonb_build_object('ok', true, 'name', r.name, 'code', r.code, 'cert', private.cert_json(f));
+    return jsonb_build_object('ok', true, 'name', r.name, 'code', r.code, 'verify', r.verify_token, 'cert', private.cert_json(f));
+  end if;
+
+  if action = 'verify' then
+    -- Public check behind the certificate's QR: only attended registrations are valid.
+    select r2.* into r from public.registrations r2
+    where r2.verify_token::text = lower(btrim(coalesce(p->>'token', ''))) and r2.checked_in is not null;
+    if found then select * into f from public.forms where slug = r.form_slug and deleted_at is null; end if;
+    if r.id is null or f.slug is null then
+      perform pg_sleep(0.3);
+      return jsonb_build_object('ok', false, 'error', 'not_found');
+    end if;
+    return jsonb_build_object('ok', true, 'name', r.name, 'code', r.code,
+      'title', regexp_replace(f.title, '\s*\n\s*', ' ', 'g'),
+      'startsAt', coalesce(to_char(f.starts_at at time zone 'Asia/Baghdad', 'YYYY-MM-DD"T"HH24:MI') || '+03:00', ''),
+      'checkedIn', private.fmt(r.checked_in), 'org', private.settings_json()->>'org_ar');
   end if;
 
   -- Admin

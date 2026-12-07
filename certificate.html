@@ -7,9 +7,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;600;700&family=Readex+Pro:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="assets/styles.css?v=29">
-<script src="config.js?v=29"></script>
-<script src="assets/common.js?v=29"></script>
+<link rel="stylesheet" href="assets/styles.css?v=30">
+<script src="config.js?v=30"></script>
+<script src="assets/common.js?v=30"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
   .cert-preview { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--card-shadow); background: #fff; }
   .cert-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
@@ -121,6 +122,13 @@
     return out;
   }
 
+  function qrCanvas(text, size) {
+    if (typeof QRCode === 'undefined') return null;
+    const box = document.createElement('div');
+    new QRCode(box, { text: text, width: size, height: size, colorDark: '#13202f', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+    return box.querySelector('canvas');
+  }
+
   async function draw(data) {
     try {
       await Promise.all(['700 110px "Noto Kufi Arabic"', '600 40px "Noto Kufi Arabic"', '400 46px "Readex Pro"', '500 34px "Readex Pro"']
@@ -182,10 +190,16 @@
     ctx.font = '500 34px ' + BODY; ctx.fillStyle = C.muted;
     ctx.fillText(data.cert.signerTitle, sx, sy + (data.cert.signerName ? 118 : 60));
 
-    const kx = W - 640;
-    ctx.font = '500 30px ' + BODY; ctx.fillStyle = C.muted; ctx.fillText(App.t('cardCode'), kx, sy + 20);
-    ctx.direction = 'ltr'; ctx.fillStyle = C.teal; ctx.font = '700 36px ui-monospace, Menlo, Consolas, monospace';
-    ctx.fillText(data.code, kx, sy + 75);
+    // Verification QR (right): opens /verify on this site with the registration's secret token
+    const kx = W - 640, qs = 240, qTop = sy - 180;
+    const verifyUrl = new URL('verify?t=' + encodeURIComponent(data.verify || ''), new URL('./', location.href)).href;
+    const q = qrCanvas(verifyUrl, 480);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(kx - qs / 2 - 14, qTop - 14, qs + 28, qs + 28);
+    ctx.strokeStyle = C.green; ctx.lineWidth = 3; ctx.strokeRect(kx - qs / 2 - 14, qTop - 14, qs + 28, qs + 28);
+    if (q) { ctx.imageSmoothingEnabled = false; ctx.drawImage(q, kx - qs / 2, qTop, qs, qs); }
+    ctx.font = '500 28px ' + BODY; ctx.fillStyle = C.muted; ctx.fillText(App.t('scanToVerify'), kx, qTop + qs + 48);
+    ctx.direction = 'ltr'; ctx.fillStyle = C.teal; ctx.font = '700 32px ui-monospace, Menlo, Consolas, monospace';
+    ctx.fillText(data.code, kx, qTop + qs + 96);
     ctx.direction = 'rtl';
     return cv;
   }

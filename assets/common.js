@@ -67,6 +67,15 @@
       saveCard: 'حفظ البطاقة',
       getCert: 'شهادة المشاركة',
       certReady: 'شهادتك جاهزة',
+      scanToVerify: 'امسح الرمز للتحقق من الشهادة',
+      verifyTitle: 'التحقق من الشهادة',
+      verifyOk: 'شهادة صحيحة',
+      verifyOkSub: 'صادرة عن',
+      verifyFor: 'لحضور ندوة',
+      verifyAttended: 'سُجّل الحضور',
+      verifyWhen: 'موعد الندوة',
+      verifyBad: 'لم نعثر على شهادة بهذا الرمز.',
+      verifyBadSub: 'تأكد من مسح الرمز المطبوع على الشهادة نفسها.',
       cdTitle: 'تبدأ الندوة بعد',
       cdLive: 'الندوة جارية الآن',
       cdDone: 'انتهت الندوة',
@@ -153,6 +162,15 @@
       saveCard: 'Save card',
       getCert: 'Participation certificate',
       certReady: 'Your certificate is ready',
+      scanToVerify: 'Scan to verify this certificate',
+      verifyTitle: 'Certificate check',
+      verifyOk: 'Valid certificate',
+      verifyOkSub: 'Issued by',
+      verifyFor: 'For attending',
+      verifyAttended: 'Attendance recorded',
+      verifyWhen: 'Seminar date',
+      verifyBad: 'No certificate was found for this code.',
+      verifyBadSub: 'Scan the code printed on the certificate itself.',
       cdTitle: 'The seminar starts in',
       cdLive: 'The seminar is on now',
       cdDone: 'The seminar has ended',
@@ -351,7 +369,15 @@
         if (!reg) continue;
         if (!f.certOpen) return { ok: false, error: 'not_open' };
         if (!reg.checkedIn) return { ok: false, error: 'not_attended' };
-        return { ok: true, name: reg.name, code: reg.code, cert: certOf(f) };
+        return { ok: true, name: reg.name, code: reg.code, verify: 'demo-' + reg.code, cert: certOf(f) };
+      }
+      return { ok: false, error: 'not_found' };
+    }
+    if (p.action === 'verify') {
+      const code = String(p.token || '').replace(/^demo-/, '');
+      for (const f of forms) {
+        const reg = regsOf(f, demoRows(f.slug)).find((x) => x.code === code && x.checkedIn);
+        if (reg) return { ok: true, name: reg.name, code: reg.code, title: String(f.title).replace(/\s*\n\s*/g, ' '), startsAt: f.startsAt || '', checkedIn: reg.checkedIn, org: S.org_ar };
       }
       return { ok: false, error: 'not_found' };
     }

@@ -5,7 +5,7 @@ set -e
 cd "$(dirname "$0")/.."
 cur=$(grep -o 'common.js?v=[0-9]*' form.html | head -1 | grep -o '[0-9]*$')
 next=$((cur + 1))
-for f in index.html form.html admin.html certificate.html; do
+for f in index.html form.html admin.html certificate.html verify.html; do
   sed -i '' "s/?v=$cur\"/?v=$next\"/g" "$f"
 done
 printf '{ "v": %s }\n' "$next" > version.json

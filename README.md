@@ -9,6 +9,7 @@
 | قائمة النماذج | https://sakran707.github.io/waeli/ |
 | الإدارة | https://sakran707.github.io/waeli/admin |
 | شهادة المشاركة | https://sakran707.github.io/waeli/certificate |
+| التحقق من شهادة (من الـ QR) | https://sakran707.github.io/waeli/verify |
 | قاعدة البيانات | https://supabase.com/dashboard/project/mpoijakbiigjlorltqup |
 | الكود | https://github.com/sakran707/waeli |
 
