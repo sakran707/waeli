@@ -88,6 +88,28 @@
       a_keyNew2: 'تأكيد المفتاح',
       a_keySave: 'تغيير المفتاح',
       a_keyChanged: 'تم تغيير المفتاح',
+      a_archive: 'الندوات المنتهية',
+      a_duplicate: 'نسخ',
+      a_copyForm: 'نموذج جديد منسوخ',
+      a_wa: 'واتساب',
+      a_promoted: 'انتقل من الاحتياط إلى المقاعد المؤكدة:',
+      a_tellWa: 'إبلاغ {name} بواتساب',
+      a_doorLabel: 'رمز البطاقة أو الاسم أو الهاتف',
+      a_pct: 'نسبة الحضور',
+      a_summary: 'ملخص الندوة',
+      a_topWork: 'جهات العمل',
+      a_arrivals: 'توقيت الوصول',
+      a_noArrivals: 'لم يُسجَّل حضور بعد.',
+      a_xlsx: 'تنزيل Excel',
+      wa_hi: 'السلام عليكم {name}،',
+      wa_remind: 'نذكّركم بموعد «{title}»',
+      wa_when: 'الموعد: {v}',
+      wa_where: 'المكان: {v}',
+      wa_map: 'الموقع على الخريطة: {v}',
+      wa_code: 'رمز بطاقة الحضور: {v}',
+      wa_thanks: 'شكراً لحضوركم «{title}».',
+      wa_cert: 'شهادة المشاركة جاهزة على الرابط الآتي، ويُطلب عند فتحها رقم الهاتف المسجّل:',
+      wa_promo: 'يسرّنا إبلاغكم بتأكيد مقعدكم في «{title}».',
       e_bad_key: 'المفتاح غير صحيح.',
       e_slug_taken: 'هذا الرابط مستخدم لنموذج آخر.',
       e_missing: 'يرجى ملء الحقول المطلوبة بشكل صحيح.',
@@ -187,6 +209,28 @@
       a_keyNew2: 'Type it again',
       a_keySave: 'Change key',
       a_keyChanged: 'Key changed',
+      a_archive: 'Past events',
+      a_duplicate: 'Duplicate',
+      a_copyForm: 'New form (copy)',
+      a_wa: 'WhatsApp',
+      a_promoted: 'Moved from reserve to a confirmed seat:',
+      a_tellWa: 'Tell {name} on WhatsApp',
+      a_doorLabel: 'Card code, name or phone',
+      a_pct: 'Attendance rate',
+      a_summary: 'Event summary',
+      a_topWork: 'Workplaces',
+      a_arrivals: 'Arrival times',
+      a_noArrivals: 'No check-ins yet.',
+      a_xlsx: 'Download Excel',
+      wa_hi: 'Hello {name},',
+      wa_remind: 'A reminder of “{title}”',
+      wa_when: 'When: {v}',
+      wa_where: 'Where: {v}',
+      wa_map: 'Map: {v}',
+      wa_code: 'Attendance card code: {v}',
+      wa_thanks: 'Thank you for attending “{title}”.',
+      wa_cert: 'Your participation certificate is ready at this link. It asks for the phone number you registered with:',
+      wa_promo: 'We are pleased to confirm your seat at “{title}”.',
       e_bad_key: 'Wrong key.',
       e_slug_taken: 'This short link is already used by another form.',
       e_missing: 'Fill in the required fields correctly.',
@@ -212,6 +256,7 @@
   let regsSlug = ss.get('admin-form') || '';
   let filter = 'all';
   let editing = null;      // form slug being edited, or '' for new
+  let copyFrom = null;     // form being duplicated into a new one
   let editingReg = null;   // reg code being edited, or '' for new
   let lastCheckin = null;  // {slug, code} for undo
   const recent = [];
@@ -376,8 +421,12 @@
   function renderForms() {
     $('formsList').hidden = editing !== null;
     $('formEditor').hidden = editing === null;
-    const ul = $('formsUl');
+    const ul = $('formsUl'), aul = $('archiveUl');
     ul.textContent = '';
+    aul.textContent = '';
+    const past = forms.filter(ended);
+    $('archiveBox').hidden = !past.length;
+    $('archiveN').textContent = past.length;
     if (!forms.length) {
       const li = document.createElement('li');
       li.className = 'muted';
@@ -399,18 +448,29 @@
       row.append(
         mk('a_edit', () => openEditor(f.slug)),
         mk('a_regsBtn', () => { regsSlug = f.slug; ss.set('admin-form', f.slug); location.hash = 'regs'; }),
-        mk('a_qr', () => openQR(f))
+        mk('a_qr', () => openQR(f)),
+        mk('a_duplicate', () => openEditor('', f))
       );
       li.appendChild(row);
-      ul.appendChild(li);
+      (ended(f) ? aul : ul).appendChild(li);
     });
   }
 
-  function openEditor(slug) {
+  // A form whose event is over: started more than 12 hours ago, or (with no start time) past its deadline.
+  function ended(f) {
+    if (f.startsAt) { const ts = Date.parse(f.startsAt); return !isNaN(ts) && Date.now() - ts > 12 * 3600 * 1000; }
+    return !!f.deadline && f.deadline < App.nowBaghdad().slice(0, 10);
+  }
+
+  // src: copy every field of another form into a new one (dates are left for the new event).
+  function openEditor(slug, src) {
     editing = slug;
+    copyFrom = src || null;
     $('qrPanel').hidden = true;
-    const f = forms.find((x) => x.slug === slug) || { status: 'auto', codePrefix: '' };
-    $('feTitle').textContent = t(slug ? 'a_editForm' : 'a_newForm');
+    const f = src ? Object.assign({}, src, { deadline: '', startsAt: '', status: 'auto' })
+      : forms.find((x) => x.slug === slug) || { status: 'auto', codePrefix: '' };
+    const keep = !!(slug || src); // existing values, not new-form defaults
+    $('feTitle').textContent = t(slug ? 'a_editForm' : src ? 'a_copyForm' : 'a_newForm');
     $('fe-title').value = f.title || '';
     $('fe-subtitle').value = f.subtitle || '';
     $('fe-deadline').value = f.deadline || '';
@@ -426,8 +486,8 @@
     $('fe-certIntro').value = f.certIntro || 'تمنح مؤسسة الوائلي الفكرية هذه الشهادة إلى';
     $('fe-certBody').value = f.certBody || 'تقديراً لحضوركم ومشاركتكم الفاعلة في الندوة الموسومة\n«{العنوان}»';
     $('fe-certOccasion').value = f.certOccasion || '';
-    $('fe-certClosing').value = slug ? (f.certClosing || '') : 'مع خالص التقدير والاعتزاز، متمنين لكم دوام التوفيق والنجاح.';
-    $('fe-certSignerName').value = slug ? (f.certSignerName || '') : 'الدكتور وائل الطائي';
+    $('fe-certClosing').value = keep ? (f.certClosing || '') : 'مع خالص التقدير والاعتزاز، متمنين لكم دوام التوفيق والنجاح.';
+    $('fe-certSignerName').value = keep ? (f.certSignerName || '') : 'الدكتور وائل الطائي';
     $('fe-certSignerTitle').value = f.certSignerTitle || 'رئيس مؤسسة الوائلي الفكرية';
     $('fe-certPreview').hidden = !slug;
     if (slug) $('fe-certPreview').href = new URL('certificate?preview=' + encodeURIComponent(slug), new URL('./', location.href)).href;
@@ -437,7 +497,7 @@
     $('fe-title').focus();
   }
 
-  function closeEditor() { editing = null; renderForms(); }
+  function closeEditor() { editing = null; copyFrom = null; renderForms(); }
 
   // Link name for a new form, e.g. f-20261204-k3x
   function newSlug() {
@@ -464,7 +524,7 @@
       when: $('fe-when').value.trim(),
       where: $('fe-where').value.trim(),
       details: $('fe-details').value,
-      codePrefix: (forms.find((x) => x.slug === editing) || {}).codePrefix || 'REG',
+      codePrefix: (forms.find((x) => x.slug === editing) || copyFrom || {}).codePrefix || 'REG',
       capacity: $('fe-capacity').value.trim(),
       startsAt: $('fe-startsAt').value,
       mapUrl: $('fe-mapUrl').value.trim(),
@@ -483,6 +543,7 @@
       await call('forms.save', { form: form, isNew: isNew });
       await loadForms();
       editing = null;
+      copyFrom = null;
       renderForms();
       toast(t('a_saved'));
     } catch (err) {
@@ -540,6 +601,49 @@
     a.download = 'qr-' + qrSlug + '.png';
     document.body.appendChild(a); a.click(); a.remove();
   });
+
+  // ---------- WhatsApp ----------
+  // International number for wa.me: Iraqi 07xxxxxxxxx becomes 9647xxxxxxxxx.
+  function waNumber(phone) {
+    let d = App.asciiDigits(phone).replace(/\D/g, '');
+    if (d.startsWith('00')) d = d.slice(2);
+    else if (/^07\d{9}$/.test(d)) d = '964' + d.slice(1);
+    else if (/^7\d{9}$/.test(d)) d = '964' + d;
+    return d.length >= 10 ? d : '';
+  }
+  const fill = (k, o) => t(k).replace(/\{(\w+)\}/g, (m, x) => (o[x] != null ? o[x] : m));
+  const siteUrl = (path) => new URL(path, new URL('./', location.href)).href;
+
+  // kind: 'remind' before the event, 'cert' after attending, 'promo' when a reserve gets a seat.
+  function waText(r, f, kind) {
+    const title = oneLine(f ? f.title : '');
+    const lines = [fill('wa_hi', { name: r.name }), ''];
+    if (kind === 'cert') {
+      lines.push(fill('wa_thanks', { title: title }), fill('wa_cert', {}), siteUrl('certificate?code=' + encodeURIComponent(r.code)));
+    } else {
+      lines.push(fill(kind === 'promo' ? 'wa_promo' : 'wa_remind', { title: title }));
+      const ev = f && App.eventParts(f.startsAt);
+      if (ev) lines.push(fill('wa_when', { v: ev.day + ' ' + ev.date + '، ' + ev.time }));
+      else if (f && f.when) lines.push(fill('wa_when', { v: oneLine(f.when) }));
+      if (f && f.where) lines.push(fill('wa_where', { v: oneLine(f.where) }));
+      if (f && f.mapUrl) lines.push(fill('wa_map', { v: f.mapUrl }));
+      lines.push(fill('wa_code', { v: r.code }));
+    }
+    lines.push('', App.orgName());
+    return lines.join('\n');
+  }
+  function waLink(r, kind, label) {
+    const n = waNumber(r.phone);
+    if (!n) return null;
+    const f = forms.find((x) => x.slug === regsSlug);
+    const a = document.createElement('a');
+    a.className = 'btn sm wa';
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.href = 'https://wa.me/' + n + '?text=' + encodeURIComponent(waText(r, f, kind || (r.checkedIn ? 'cert' : 'remind')));
+    a.textContent = label || t('a_wa');
+    return a;
+  }
 
   // ---------- registrations ----------
   async function loadRegs() {
@@ -610,11 +714,14 @@
       ed.addEventListener('click', () => openRegEditor(r));
       const del = document.createElement('button'); del.type = 'button'; del.className = 'btn sm danger'; del.dataset.i18n = 'a_delete'; del.textContent = t('a_delete');
       armed(del, () => deleteReg(r));
+      const wa = r.reserve && !r.checkedIn ? null : waLink(r); // no reminder to someone without a seat
+      if (wa) row.append(wa);
       row.append(ed, del);
       tdAct.appendChild(row);
       tr.appendChild(tdAct);
       tb.appendChild(tr);
     });
+    renderSummary();
     $('regsEmpty').hidden = shown > 0;
     $('regsEmpty').textContent = t(regs.length ? 'noMatch' : 'empty');
   }
@@ -677,29 +784,149 @@
   });
 
   async function deleteReg(r) {
+    const wasReserve = new Set(regs.filter((x) => x.reserve).map((x) => x.code));
     try {
       await call('regs.delete', { form: regsSlug, code: r.code });
       await loadRegs(); // ranks shift: the first reserve may now have a seat
       toast(t('a_regDeleted'));
+      showPromoted(regs.filter((x) => wasReserve.has(x.code) && !x.reserve));
     } catch (err) { toast(errMsg(err)); }
   }
 
-  $('regsForm').addEventListener('change', (e) => { regsSlug = e.target.value; ss.set('admin-form', regsSlug); $('doorForm').value = regsSlug; closeRegEditor(); loadRegs(); });
+  function showPromoted(list) {
+    const box = $('promoNote');
+    box.hidden = !list.length;
+    if (!list.length) return;
+    $('promoText').textContent = t('a_promoted') + ' ' + list.map((x) => x.name).join('، ');
+    const btns = $('promoBtns');
+    btns.textContent = '';
+    list.forEach((x) => { const a = waLink(x, 'promo', fill('a_tellWa', { name: x.name })); if (a) btns.appendChild(a); });
+  }
+
+  $('regsForm').addEventListener('change', (e) => { regsSlug = e.target.value; ss.set('admin-form', regsSlug); $('doorForm').value = regsSlug; closeRegEditor(); $('promoNote').hidden = true; $('sumPanel').hidden = true; loadRegs(); });
   $('regsSearch').addEventListener('input', renderRegs);
   $('regsFilter').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { filter = b.dataset.v; renderRegs(); } });
 
-  function csvCell(v) {
-    let s = String(v == null ? '' : v);
-    if (/^[=+\-@]/.test(s)) s = "'" + s;
-    return '"' + s.replace(/"/g, '""') + '"';
+  // ---------- summary ----------
+  function renderSummary() {
+    if ($('sumPanel').hidden) return;
+    const f = forms.find((x) => x.slug === regsSlug) || {};
+    const n = regs.length, att = regs.filter((r) => r.checkedIn).length;
+    const confirmed = regs.filter((r) => !r.reserve).length;
+    const pct = n ? Math.round(att * 100 / n) : 0;
+    const items = [['a_registered', n, ''], ['a_attended', att, 'ok'], ['a_absent', n - att, ''], ['a_pct', pct + '%', '']];
+    if (f.capacity) items.splice(1, 0, ['reserveLabel', n - confirmed, n > confirmed ? 'warn' : '']);
+    const box = $('sumTiles');
+    box.textContent = '';
+    items.forEach(([label, num, cls]) => {
+      const d = document.createElement('div'); d.className = 'tile' + (cls ? ' ' + cls : '');
+      const s1 = document.createElement('span'); s1.className = 'num'; s1.textContent = num;
+      const s2 = document.createElement('span'); s2.textContent = t(label);
+      d.append(s1, s2); box.appendChild(d);
+    });
+
+    // Workplaces: same name written with different spacing counts once.
+    const groups = new Map();
+    regs.forEach((r) => {
+      const k = String(r.work || '').trim().replace(/\s+/g, ' ').replace(/[أإآ]/g, 'ا').replace(/ة$/, 'ه').toLowerCase();
+      if (!k) return;
+      const g = groups.get(k) || { name: String(r.work).trim(), reg: 0, att: 0 };
+      g.reg++; if (r.checkedIn) g.att++;
+      groups.set(k, g);
+    });
+    const tb = $('sumWork');
+    tb.textContent = '';
+    [...groups.values()].sort((a, b) => b.att - a.att || b.reg - a.reg).slice(0, 15).forEach((g) => {
+      const tr = document.createElement('tr');
+      [g.name, g.reg, g.att].forEach((v) => { const td = document.createElement('td'); td.textContent = v; tr.appendChild(td); });
+      tb.appendChild(tr);
+    });
+
+    // Arrivals in 15-minute slots.
+    const slots = new Map();
+    regs.forEach((r) => {
+      const m = /(\d{2}):(\d{2})$/.exec(r.checkedIn || '');
+      if (!m) return;
+      const k = m[1] + ':' + String(Math.floor(+m[2] / 15) * 15).padStart(2, '0');
+      slots.set(k, (slots.get(k) || 0) + 1);
+    });
+    const keys = [...slots.keys()].sort();
+    const max = Math.max(1, ...slots.values());
+    const ul = $('sumBars');
+    ul.textContent = '';
+    keys.forEach((k) => {
+      const li = document.createElement('li');
+      const tm = document.createElement('time'); tm.textContent = k;
+      const bar = document.createElement('div'); bar.className = 'meter';
+      const fillEl = document.createElement('span'); fillEl.style.width = (slots.get(k) * 100 / max) + '%';
+      bar.appendChild(fillEl);
+      const b = document.createElement('b'); b.textContent = slots.get(k);
+      li.append(tm, bar, b);
+      ul.appendChild(li);
+    });
+    $('sumBarsEmpty').hidden = keys.length > 0;
   }
-  $('csvBtn').addEventListener('click', () => {
+  $('sumBtn').addEventListener('click', () => {
+    const p = $('sumPanel');
+    p.hidden = !p.hidden;
+    renderSummary();
+    if (!p.hidden) p.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  $('sumClose').addEventListener('click', () => { $('sumPanel').hidden = true; });
+
+  // ---------- Excel (.xlsx built here: a stored zip of a few XML files) ----------
+  const CRC = (() => { const tb = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; tb[n] = c >>> 0; } return tb; })();
+  function crc32(b) { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+  function zip(files) {
+    const enc = new TextEncoder(), parts = [], dir = [];
+    let off = 0;
+    const d = new Date();
+    const dosT = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+    const dosD = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+    files.forEach(([name, text]) => {
+      const nm = enc.encode(name), data = enc.encode(text), crc = crc32(data);
+      const h = new DataView(new ArrayBuffer(30));
+      [[0, 0x04034b50, 4], [4, 20, 2], [6, 0x0800, 2], [8, 0, 2], [10, dosT, 2], [12, dosD, 2], [14, crc, 4], [18, data.length, 4], [22, data.length, 4], [26, nm.length, 2], [28, 0, 2]]
+        .forEach(([o, v, n]) => (n === 4 ? h.setUint32(o, v, true) : h.setUint16(o, v, true)));
+      const c = new DataView(new ArrayBuffer(46));
+      [[0, 0x02014b50, 4], [4, 20, 2], [6, 20, 2], [8, 0x0800, 2], [10, 0, 2], [12, dosT, 2], [14, dosD, 2], [16, crc, 4], [20, data.length, 4], [24, data.length, 4], [28, nm.length, 2], [30, 0, 2], [32, 0, 2], [34, 0, 2], [36, 0, 2], [38, 0, 4], [42, off, 4]]
+        .forEach(([o, v, n]) => (n === 4 ? c.setUint32(o, v, true) : c.setUint16(o, v, true)));
+      parts.push(h, nm, data);
+      dir.push(c, nm);
+      off += 30 + nm.length + data.length;
+    });
+    const size = dir.reduce((s, x) => s + x.byteLength, 0);
+    const e = new DataView(new ArrayBuffer(22));
+    [[0, 0x06054b50, 4], [4, 0, 2], [6, 0, 2], [8, files.length, 2], [10, files.length, 2], [12, size, 4], [16, off, 4], [20, 0, 2]]
+      .forEach(([o, v, n]) => (n === 4 ? e.setUint32(o, v, true) : e.setUint16(o, v, true)));
+    return new Blob(parts.concat(dir, [e]), { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  }
+  const xmlEsc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
+  function xlsx(rows, widths, rtl) {
+    const col = (i) => (i >= 26 ? String.fromCharCode(64 + Math.floor(i / 26)) : '') + String.fromCharCode(65 + (i % 26));
+    const sheetRows = rows.map((r, ri) => '<row r="' + (ri + 1) + '">' + r.map((v, ci) => {
+      const ref = col(ci) + (ri + 1), st = ri === 0 ? ' s="1"' : '';
+      if (typeof v === 'number') return '<c r="' + ref + '"' + st + '><v>' + v + '</v></c>';
+      return '<c r="' + ref + '" t="inlineStr"' + st + '><is><t xml:space="preserve">' + xmlEsc(v == null ? '' : v) + '</t></is></c>';
+    }).join('') + '</row>').join('');
+    const ns = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
+    const rel = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+    return zip([
+      ['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
+      ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="' + rel + '/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+      ['xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook ' + ns + ' xmlns:r="' + rel + '"><sheets><sheet name="Sheet1" sheetId="1" r:id="rId1"/></sheets></workbook>'],
+      ['xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="' + rel + '/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="' + rel + '/styles" Target="styles.xml"/></Relationships>'],
+      ['xl/styles.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet ' + ns + '><fonts count="2"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><name val="Arial"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'],
+      ['xl/worksheets/sheet1.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet ' + ns + '><sheetViews><sheetView workbookViewId="0"' + (rtl ? ' rightToLeft="1"' : '') + '><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>' +
+        widths.map((w, i) => '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>').join('') + '</cols><sheetData>' + sheetRows + '</sheetData></worksheet>']
+    ]);
+  }
+  $('xlsxBtn').addEventListener('click', () => {
     const head = [t('a_seq'), t('a_seatStatus'), t('colCode'), t('name'), t('work'), t('phone'), t('email'), t('colTime'), t('a_attendance')];
-    const lines = [head].concat(regs.map((r) => [r.seq, t(r.reserve ? 'reserveLabel' : 'a_confirmed'), r.code, r.name, r.work, r.phone, r.email, r.time, r.checkedIn]));
-    const csv = '﻿' + lines.map((l) => l.map(csvCell).join(',')).join('\r\n');
+    const rows = [head].concat(regs.map((r) => [Number(r.seq) || '', t(r.reserve ? 'reserveLabel' : 'a_confirmed'), r.code, r.name, r.work, r.phone, r.email, r.time, r.checkedIn]));
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-    a.download = regsSlug + '-' + new Date().toISOString().slice(0, 10) + '.csv';
+    a.href = URL.createObjectURL(xlsx(rows, [8, 10, 20, 28, 28, 16, 26, 18, 18], App.lang === 'ar'));
+    a.download = regsSlug + '-' + new Date().toISOString().slice(0, 10) + '.xlsx';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   });
@@ -732,9 +959,48 @@
   }, 30000);
 
   function doorCounts() {
-    $('doorReg').textContent = regs.length;
-    $('doorIn').textContent = regs.filter((r) => r.checkedIn).length;
+    const n = regs.length, att = regs.filter((r) => r.checkedIn).length;
+    const pct = n ? Math.round(att * 100 / n) : 0;
+    $('doorReg').textContent = n;
+    $('doorIn').textContent = att;
+    $('doorPct').textContent = pct + '%';
+    $('doorBar').style.width = pct + '%';
+    renderHits();
   }
+
+  // Door search: a name, phone or part of a code lists matches to check in with one tap.
+  const looksLikeCode = (v) => /^[A-Z]+-\d{4}-\d+$/.test(v);
+  function doorMatches() {
+    const raw = App.asciiDigits($('door-code').value).trim();
+    if (raw.length < 2 || looksLikeCode(raw.toUpperCase())) return [];
+    const q = raw.toLowerCase(), qd = raw.replace(/\D/g, '');
+    return regs.filter((r) => String(r.name || '').toLowerCase().includes(q) || String(r.code || '').toLowerCase().includes(q) ||
+      (qd.length >= 4 && String(r.phone || '').replace(/\D/g, '').includes(qd))).slice(0, 8);
+  }
+  function renderHits() {
+    const ul = $('doorHits');
+    const list = doorMatches();
+    ul.textContent = '';
+    ul.hidden = !list.length;
+    list.forEach((r) => {
+      const li = document.createElement('li');
+      const who = document.createElement('div'); who.className = 'who';
+      const b = document.createElement('b'); b.textContent = r.name;
+      const sm = document.createElement('small'); sm.textContent = [r.work, r.code].filter(Boolean).join(' · ');
+      who.append(b, sm);
+      li.appendChild(who);
+      if (r.checkedIn) {
+        const tag = document.createElement('span'); tag.className = 'done-tag'; tag.textContent = t('a_attended') + ' ' + r.checkedIn.slice(11);
+        li.appendChild(tag);
+      } else {
+        const go = document.createElement('button'); go.type = 'button'; go.className = 'btn sm dark'; go.textContent = t('a_checkin');
+        go.addEventListener('click', () => { $('door-code').value = ''; checkin(r.code); renderHits(); $('door-code').focus(); });
+        li.appendChild(go);
+      }
+      ul.appendChild(li);
+    });
+  }
+  $('door-code').addEventListener('input', renderHits);
 
   const ICONS = {
     ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
@@ -823,9 +1089,17 @@
 
   $('doorFormCode').addEventListener('submit', (e) => {
     e.preventDefault();
-    const v = $('door-code').value;
+    let v = $('door-code').value;
+    const code = App.asciiDigits(v).trim().toUpperCase();
+    if (!regs.some((r) => r.code === code) && !looksLikeCode(code)) {
+      // A name or phone: check in only when it points to one person; otherwise the list stays to pick from.
+      const list = doorMatches();
+      if (list.length !== 1) { renderHits(); return; }
+      v = list[0].code;
+    }
     $('door-code').value = '';
     checkin(v);
+    renderHits();
     $('door-code').focus();
   });
 
@@ -853,6 +1127,7 @@
     recent.length = 0;
     lastCheckin = null;
     $('doorResult').hidden = true;
+    $('door-code').value = '';
     loadDoor();
   });
 
@@ -983,7 +1258,7 @@
     if (!$('tab-forms').hidden) renderForms();
     if (!$('tab-regs').hidden) renderRegs();
     $('camBtn').textContent = t(stream ? 'a_camStop' : 'a_camStart');
-    if ($('feTitle').textContent) $('feTitle').textContent = t(editing ? 'a_editForm' : 'a_newForm');
+    if ($('feTitle').textContent) $('feTitle').textContent = t(editing ? 'a_editForm' : copyFrom ? 'a_copyForm' : 'a_newForm');
   });
 
   (async function boot() {

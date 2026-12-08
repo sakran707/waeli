@@ -107,6 +107,62 @@ td .row { flex-wrap: nowrap; justify-content: flex-start; gap: 6px; }
 .recent li:last-child { border-bottom: 0; }
 .recent time { color: var(--muted); font-variant-numeric: tabular-nums; direction: ltr; }
 
+/* Archive of past forms */
+.archive { border-top: 1px solid var(--line); padding-top: 12px; }
+.archive summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 8px; color: var(--muted); font-weight: 500; border-radius: 12px; padding: 0 6px; list-style: none; transition: color .15s ease; }
+.archive summary::-webkit-details-marker { display: none; }
+.archive summary::before { content: "‹"; display: inline-block; transition: transform .2s ease; }
+.archive[open] summary::before { transform: rotate(-90deg); }
+.archive summary:hover { color: var(--ink); }
+.archive .count { background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 0 9px; font-size: .82rem; font-variant-numeric: tabular-nums; }
+.archive .alist { margin-top: 10px; }
+.archive .alist li { background: var(--bg); }
+
+/* Promotion notice */
+.notice.ok { background: var(--ok-tint); color: var(--ok); }
+.promo { display: grid; gap: 10px; text-align: start; }
+.promo p { margin: 0; }
+
+/* WhatsApp button */
+.btn.wa { color: var(--ok); }
+.btn.wa:hover { background: var(--ok-tint); }
+
+/* Door: search hits */
+.hits { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.hits li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); transition: background-color .12s ease; }
+.hits li:hover { background: var(--bg); }
+.hits .who { display: grid; min-width: 0; }
+.hits .who b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hits .who small { color: var(--muted); font-size: .8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hits .btn { min-height: 44px; flex: none; }
+.hits .done-tag { color: var(--ok); font-size: .85rem; font-weight: 600; flex: none; }
+
+/* Door: live counter */
+.counter { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 18px; display: grid; gap: 12px; }
+.counter-nums { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.counter .big { font-family: var(--display); font-weight: 700; font-size: 3rem; line-height: 1; color: var(--ok); font-variant-numeric: tabular-nums; }
+.counter .of { color: var(--muted); }
+.counter .of b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.counter .pct { margin-inline-start: auto; font-family: var(--display); font-weight: 600; font-size: 1.3rem; color: var(--navy); font-variant-numeric: tabular-nums; }
+.meter { height: 10px; border-radius: 999px; background: var(--bg); overflow: hidden; }
+.meter span { display: block; height: 100%; width: 0; background: var(--ok); border-radius: inherit; transition: width .4s ease; }
+
+/* Summary */
+.summary { display: grid; gap: 16px; }
+.sum-grid { display: grid; gap: 20px; }
+@media (min-width: 860px) { .sum-grid { grid-template-columns: 1.2fr 1fr; } }
+.sum-grid .tablewrap { margin-top: 0; }
+table.compact td, table.compact th { padding: 8px 10px; white-space: normal; }
+.bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.bars li { display: grid; grid-template-columns: 52px 1fr 32px; align-items: center; gap: 8px; font-size: .85rem; }
+.bars time { direction: ltr; color: var(--muted); font-variant-numeric: tabular-nums; }
+.bars .meter span { background: var(--navy); }
+.bars b { font-variant-numeric: tabular-nums; text-align: end; }
+
+@media (prefers-reduced-motion: reduce) {
+  .meter span, .archive summary::before { transition: none; }
+}
+
 /* Print report (like the VIP report) */
 .report-head { border-bottom: 2px solid var(--navy); padding-bottom: 10px; }
 .report-head h2 { margin: 4px 0; font-size: 1.2rem; white-space: pre-line; }

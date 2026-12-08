@@ -8,10 +8,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;600;700&family=Readex+Pro:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="assets/styles.css?v=32">
-<link rel="stylesheet" href="assets/admin.css?v=32">
-<script src="config.js?v=32"></script>
-<script src="assets/common.js?v=32"></script>
+<link rel="stylesheet" href="assets/styles.css?v=33">
+<link rel="stylesheet" href="assets/admin.css?v=33">
+<script src="config.js?v=33"></script>
+<script src="assets/common.js?v=33"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body class="admin">
@@ -67,6 +67,10 @@
               <button type="button" class="btn dark" id="newFormBtn" data-i18n="a_newForm">نموذج جديد</button>
             </div>
             <ul class="alist" id="formsUl"></ul>
+            <details class="archive" id="archiveBox" hidden>
+              <summary><span data-i18n="a_archive">الندوات المنتهية</span> <span class="count" id="archiveN"></span></summary>
+              <ul class="alist" id="archiveUl"></ul>
+            </details>
           </div>
 
           <div class="panel" id="formEditor" hidden>
@@ -183,8 +187,33 @@
           </div>
           <div class="row start no-print">
             <button type="button" class="btn dark" id="addRegBtn" data-i18n="a_addReg">إضافة شخص</button>
-            <button type="button" class="btn" id="csvBtn" data-i18n="csv">تنزيل CSV</button>
+            <button type="button" class="btn" id="xlsxBtn" data-i18n="a_xlsx">تنزيل Excel</button>
+            <button type="button" class="btn" id="sumBtn" data-i18n="a_summary">ملخص الندوة</button>
             <button type="button" class="btn" id="printBtn" data-i18n="print">طباعة التقرير</button>
+          </div>
+
+          <div class="notice ok promo no-print" id="promoNote" role="status" hidden>
+            <p id="promoText"></p>
+            <div class="row start" id="promoBtns"></div>
+          </div>
+
+          <div class="panel summary" id="sumPanel" hidden>
+            <div class="headrow">
+              <h2 class="h2" data-i18n="a_summary">ملخص الندوة</h2>
+              <button type="button" class="btn sm no-print" id="sumClose" data-i18n="a_close">إغلاق</button>
+            </div>
+            <div class="tiles five" id="sumTiles"></div>
+            <div class="sum-grid">
+              <div>
+                <h3 class="h3" data-i18n="a_topWork">الجهات حسب الحضور</h3>
+                <div class="tablewrap"><table class="compact"><thead><tr><th data-i18n="work"></th><th data-i18n="a_registered"></th><th data-i18n="a_attended"></th></tr></thead><tbody id="sumWork"></tbody></table></div>
+              </div>
+              <div>
+                <h3 class="h3" data-i18n="a_arrivals">توقيت الوصول</h3>
+                <ul class="bars" id="sumBars"></ul>
+                <p class="muted" id="sumBarsEmpty" data-i18n="a_noArrivals"></p>
+              </div>
+            </div>
           </div>
 
           <div class="panel no-print" id="regEditor" hidden>
@@ -221,11 +250,12 @@
             <div class="panel stack">
               <form id="doorFormCode" class="keyrow" novalidate>
                 <div class="field">
-                  <label for="door-code" data-i18n="a_cardCode">رمز البطاقة</label>
-                  <input id="door-code" class="ltr code-input" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="WAELI-2026-12345">
+                  <label for="door-code" data-i18n="a_doorLabel">رمز البطاقة أو الاسم أو الهاتف</label>
+                  <input id="door-code" dir="auto" autocomplete="off" spellcheck="false" placeholder="WAELI-2026-12345" aria-controls="doorHits">
                 </div>
                 <button type="submit" class="btn dark" id="doorGo" data-i18n="a_checkin">تسجيل حضور</button>
               </form>
+              <ul class="hits" id="doorHits" hidden></ul>
               <div class="row start">
                 <button type="button" class="btn" id="camBtn" data-i18n="a_camStart">تشغيل الكاميرا</button>
               </div>
@@ -245,9 +275,13 @@
                   <button type="button" class="btn" id="drUndo" hidden data-i18n="a_undo">تراجع</button>
                 </div>
               </div>
-              <div class="tiles two">
-                <div class="tile ok"><span class="num" id="doorIn">0</span><span data-i18n="a_attended">حضر</span></div>
-                <div class="tile"><span class="num" id="doorReg">0</span><span data-i18n="a_registered">مسجّل</span></div>
+              <div class="counter" aria-live="polite">
+                <div class="counter-nums">
+                  <span class="big" id="doorIn">0</span>
+                  <span class="of"><span data-i18n="a_of">من</span> <b id="doorReg">0</b> <span data-i18n="a_registered">مسجّل</span></span>
+                  <span class="pct" id="doorPct">0%</span>
+                </div>
+                <div class="meter" aria-hidden="true"><span id="doorBar"></span></div>
               </div>
               <div class="panel">
                 <h3 class="h3" data-i18n="a_recent">آخر الواصلين</h3>
@@ -287,6 +321,6 @@
 </main>
 
 <footer class="site-footer gutter no-print" id="siteFooter"></footer>
-<script src="assets/admin.js?v=32"></script>
+<script src="assets/admin.js?v=33"></script>
 </body>
 </html>
