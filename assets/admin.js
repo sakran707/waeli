@@ -36,6 +36,8 @@
       a_certBody: 'النص بعد الاسم',
       a_certBodyHint: '{العنوان} يتبدّل بعنوان النموذج.',
       a_certSignerName: 'اسم الموقّع',
+      a_certOccasion: 'المناسبة (اختياري)',
+      a_certClosing: 'عبارة الختام',
       a_certSignerTitle: 'منصب الموقّع',
       a_certPreview: 'معاينة الشهادة',
       a_save: 'حفظ',
@@ -133,6 +135,8 @@
       a_certBody: 'Text after the name',
       a_certBodyHint: '{العنوان} is replaced with the form title.',
       a_certSignerName: 'Signer name',
+      a_certOccasion: 'Occasion (optional)',
+      a_certClosing: 'Closing line',
       a_certSignerTitle: 'Signer title',
       a_certPreview: 'Preview certificate',
       a_save: 'Save',
@@ -420,7 +424,9 @@
     setSeg($('fe-certOpen'), f.certOpen === false ? '0' : '1'); // on unless turned off
     $('fe-certTitle').value = f.certTitle || 'شهادة مشاركة';
     $('fe-certIntro').value = f.certIntro || 'تمنح مؤسسة الوائلي الفكرية هذه الشهادة إلى';
-    $('fe-certBody').value = f.certBody || 'تقديراً لمشاركتكم في\n«{العنوان}»';
+    $('fe-certBody').value = f.certBody || 'تقديراً لحضوركم ومشاركتكم الفاعلة في الندوة الموسومة\n«{العنوان}»';
+    $('fe-certOccasion').value = f.certOccasion || '';
+    $('fe-certClosing').value = slug ? (f.certClosing || '') : 'مع خالص التقدير والاعتزاز، متمنين لكم دوام التوفيق والنجاح.';
     $('fe-certSignerName').value = slug ? (f.certSignerName || '') : 'الدكتور وائل الطائي';
     $('fe-certSignerTitle').value = f.certSignerTitle || 'رئيس مؤسسة الوائلي الفكرية';
     $('fe-certPreview').hidden = !slug;
@@ -467,7 +473,9 @@
       certIntro: $('fe-certIntro').value.trim(),
       certBody: $('fe-certBody').value.trim(),
       certSignerName: $('fe-certSignerName').value.trim(),
-      certSignerTitle: $('fe-certSignerTitle').value.trim()
+      certSignerTitle: $('fe-certSignerTitle').value.trim(),
+      certOccasion: $('fe-certOccasion').value.trim(),
+      certClosing: $('fe-certClosing').value.trim()
     };
     if (!form.title) { showErr($('feErr'), t('e_missing')); $('fe-title').focus(); return; }
     busy($('feSave'), true);

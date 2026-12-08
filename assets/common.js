@@ -315,7 +315,8 @@
     const st = (f.status || 'auto').toLowerCase();
     const capacity = Math.max(0, parseInt(f.capacity, 10) || 0);
     f = Object.assign({ certOpen: true, certTitle: 'شهادة مشاركة', certIntro: 'تمنح مؤسسة الوائلي الفكرية هذه الشهادة إلى',
-      certBody: 'تقديراً لمشاركتكم في\n«{العنوان}»', certSignerName: 'الدكتور وائل الطائي', certSignerTitle: 'رئيس مؤسسة الوائلي الفكرية' }, f);
+      certBody: 'تقديراً لحضوركم ومشاركتكم الفاعلة في الندوة الموسومة\n«{العنوان}»', certSignerName: 'الدكتور وائل الطائي', certSignerTitle: 'رئيس مؤسسة الوائلي الفكرية',
+      certOccasion: '', certClosing: 'مع خالص التقدير والاعتزاز، متمنين لكم دوام التوفيق والنجاح.' }, f);
     return Object.assign({}, f, { status: st, capacity: capacity, full: capacity > 0 && demoRows(f.slug).length >= capacity, open: st === 'open' || (st !== 'closed' && (!f.deadline || todayBaghdad() <= f.deadline)) });
   };
   const demoFormsRaw = () => jget('demo-forms', null) || (C.demoForms || []).map((f) => Object.assign({ status: 'auto' }, f));
@@ -357,7 +358,7 @@
       return demoAdd(form, o);
     }
     if (p.action === 'cert') {
-      const certOf = (f) => ({ title: f.certTitle, intro: f.certIntro, body: String(f.certBody).replace('{العنوان}', String(f.title).replace(/\s*\n\s*/g, ' ')), signerName: f.certSignerName, signerTitle: f.certSignerTitle, startsAt: f.startsAt || '', where: f.where || '' });
+      const certOf = (f) => ({ title: f.certTitle, intro: f.certIntro, body: String(f.certBody).replace('{العنوان}', String(f.title).replace(/\s*\n\s*/g, ' ')), signerName: f.certSignerName, signerTitle: f.certSignerTitle, startsAt: f.startsAt || '', where: f.where || '', occasion: f.certOccasion || '', closing: f.certClosing || '' });
       if (p.preview) {
         const f = forms.find((x) => x.slug === p.preview);
         if (!p.key) return { ok: false, error: 'bad_key' };
@@ -398,7 +399,7 @@
         if (p.isNew && i > -1) return { ok: false, error: 'slug_taken' };
         if (!p.isNew && i === -1) return { ok: false, error: 'no_form' };
         const clean = { slug: f.slug, title: String(f.title).trim(), subtitle: f.subtitle || '', deadline: f.deadline || '', status: ['open', 'closed', 'auto'].includes(f.status) ? f.status : 'auto', when: f.when || '', where: f.where || '', details: f.details || '', codePrefix: (String(f.codePrefix || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12)) || 'REG', capacity: Math.max(0, parseInt(f.capacity, 10) || 0),
-          certOpen: !!f.certOpen, certTitle: f.certTitle, certIntro: f.certIntro, certBody: f.certBody, certSignerName: f.certSignerName || '', certSignerTitle: f.certSignerTitle,
+          certOpen: !!f.certOpen, certTitle: f.certTitle, certIntro: f.certIntro, certBody: f.certBody, certSignerName: f.certSignerName || '', certSignerTitle: f.certSignerTitle, certOccasion: f.certOccasion || '', certClosing: f.certClosing || '',
           startsAt: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(f.startsAt || '') ? f.startsAt.slice(0, 16) + '+03:00' : '', mapUrl: /^https:\/\//.test(f.mapUrl || '') ? f.mapUrl : '' };
         Object.keys(clean).forEach((k) => { if (clean[k] === undefined) delete clean[k]; });
         if (i > -1) raw[i] = clean; else raw.push(clean);

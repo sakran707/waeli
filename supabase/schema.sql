@@ -57,7 +57,10 @@ alter table public.forms add column if not exists cert_open boolean not null def
 alter table public.forms alter column cert_open set default true;
 alter table public.forms add column if not exists cert_title text not null default 'شهادة مشاركة';
 alter table public.forms add column if not exists cert_intro text not null default 'تمنح مؤسسة الوائلي الفكرية هذه الشهادة إلى';
-alter table public.forms add column if not exists cert_body text not null default E'تقديراً لمشاركتكم في\n«{العنوان}»';
+alter table public.forms add column if not exists cert_body text not null default E'تقديراً لحضوركم ومشاركتكم الفاعلة في الندوة الموسومة\n«{العنوان}»';
+alter table public.forms alter column cert_body set default E'تقديراً لحضوركم ومشاركتكم الفاعلة في الندوة الموسومة\n«{العنوان}»';
+alter table public.forms add column if not exists cert_occasion text not null default '';
+alter table public.forms add column if not exists cert_closing text not null default 'مع خالص التقدير والاعتزاز، متمنين لكم دوام التوفيق والنجاح.';
 alter table public.forms add column if not exists cert_signer_name text not null default '';
 alter table public.forms alter column cert_signer_name set default 'الدكتور وائل الطائي';
 alter table public.forms add column if not exists cert_signer_title text not null default 'رئيس مؤسسة الوائلي الفكرية';
@@ -143,6 +146,7 @@ begin
       'status', f.status, 'codePrefix', f.code_prefix, 'capacity', f.capacity,
       'certOpen', f.cert_open, 'certTitle', f.cert_title, 'certIntro', f.cert_intro, 'certBody', f.cert_body,
       'certSignerName', f.cert_signer_name, 'certSignerTitle', f.cert_signer_title,
+      'certOccasion', f.cert_occasion, 'certClosing', f.cert_closing,
       'registered', n,
       'attended', (select count(*) from public.registrations where form_slug = f.slug and checked_in is not null),
       'reserve', greatest(0, case when f.capacity > 0 then n - f.capacity else 0 end));
@@ -156,6 +160,7 @@ language sql stable as $$
     'title', f.cert_title, 'intro', f.cert_intro,
     'body', replace(f.cert_body, '{العنوان}', regexp_replace(f.title, '\s*\n\s*', ' ', 'g')),
     'signerName', f.cert_signer_name, 'signerTitle', f.cert_signer_title,
+    'occasion', f.cert_occasion, 'closing', f.cert_closing,
     'startsAt', coalesce(to_char(f.starts_at at time zone 'Asia/Baghdad', 'YYYY-MM-DD"T"HH24:MI') || '+03:00', ''),
     'where', f.where_text)
 $$;
@@ -328,6 +333,8 @@ begin
         cert_title = coalesce(nullif(private.clean(ff->>'certTitle', 120), ''), cert_title),
         cert_intro = coalesce(nullif(private.clean(ff->>'certIntro', 300), ''), cert_intro),
         cert_body = coalesce(nullif(left(btrim(coalesce(ff->>'certBody', '')), 1000), ''), cert_body),
+        cert_occasion = case when ff ? 'certOccasion' then left(btrim(coalesce(ff->>'certOccasion', '')), 600) else cert_occasion end,
+        cert_closing = case when ff ? 'certClosing' then left(btrim(coalesce(ff->>'certClosing', '')), 300) else cert_closing end,
         cert_signer_name = coalesce(nullif(private.clean(ff->>'certSignerName', 120), ''), cert_signer_name),
         cert_signer_title = coalesce(nullif(private.clean(ff->>'certSignerTitle', 160), ''), cert_signer_title),
         starts_at = case when ff ? 'startsAt' then
@@ -352,6 +359,8 @@ begin
         cert_title = coalesce(nullif(private.clean(ff->>'certTitle', 120), ''), cert_title),
         cert_intro = coalesce(nullif(private.clean(ff->>'certIntro', 300), ''), cert_intro),
         cert_body = coalesce(nullif(left(btrim(coalesce(ff->>'certBody', '')), 1000), ''), cert_body),
+        cert_occasion = case when ff ? 'certOccasion' then left(btrim(coalesce(ff->>'certOccasion', '')), 600) else cert_occasion end,
+        cert_closing = case when ff ? 'certClosing' then left(btrim(coalesce(ff->>'certClosing', '')), 300) else cert_closing end,
         cert_signer_name = case when ff ? 'certSignerName' then private.clean(ff->>'certSignerName', 120) else cert_signer_name end,
         cert_signer_title = coalesce(nullif(private.clean(ff->>'certSignerTitle', 160), ''), cert_signer_title),
         starts_at = case when ff ? 'startsAt' then
