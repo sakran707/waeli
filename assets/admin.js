@@ -395,9 +395,9 @@
     box.className = mini ? 'mini' : 'tiles five';
     const cap = f.capacity || 0;
     const reg = f.registered || 0;
-    const items = [['a_registered', reg, '', cap ? t('a_of') + ' ' + cap : '']];
+    const items = [['a_registered', reg, 'blue', cap ? t('a_of') + ' ' + cap : '']];
     if (cap) {
-      items.push(['a_left', Math.max(0, cap - reg), reg >= cap ? 'warn' : '', '']);
+      items.push(['a_left', Math.max(0, cap - reg), reg >= cap ? 'err' : 'teal', '']);
       items.push(['reserveLabel', f.reserve || 0, f.reserve ? 'warn' : '', '']);
     }
     items.push(['a_attended', f.attended || 0, 'ok', '']);
@@ -431,6 +431,7 @@
     }
     forms.forEach((f) => {
       const li = document.createElement('li');
+      li.className = 'fcard ' + (f.open ? 'is-open' : 'is-closed');
       const h = document.createElement('h3'); h.textContent = f.title;
       li.appendChild(h);
       if (f.subtitle) { const s = document.createElement('p'); s.className = 'sub'; s.textContent = f.subtitle; li.appendChild(s); }
@@ -674,20 +675,21 @@
       if (q && ![r.code, r.name, r.work, r.phone, r.email].join(' ').toLowerCase().includes(q)) return;
       shown++;
       const tr = document.createElement('tr');
-      const tdSeq = document.createElement('td'); tdSeq.textContent = r.seq; tdSeq.className = 'ltr';
-      const tdSeat = document.createElement('td');
+      tr.className = r.checkedIn ? 'is-in' : r.reserve ? 'is-reserve' : '';
+      const tdSeq = document.createElement('td'); tdSeq.textContent = r.seq; tdSeq.className = 'ltr c-seq';
+      const tdSeat = document.createElement('td'); tdSeat.className = 'c-seat';
       const seat = document.createElement('span'); seat.className = 'seat' + (r.reserve ? ' reserve' : '');
       seat.textContent = t(r.reserve ? 'reserveLabel' : 'a_confirmed');
       tdSeat.appendChild(seat);
       tr.appendChild(tdSeq);
       if (hasCap) tr.appendChild(tdSeat);
-      [[r.name], [r.work], [r.phone, 'ltr'], [r.code, 'ltr']].forEach(([v, cls]) => {
+      [[r.name, 'c-name'], [r.work, 'c-work'], [r.phone, 'ltr c-phone'], [r.code, 'ltr c-code']].forEach(([v, cls]) => {
         const td = document.createElement('td');
         td.textContent = v || '';
-        if (cls) td.className = cls;
+        td.className = cls;
         tr.appendChild(td);
       });
-      const tdIn = document.createElement('td');
+      const tdIn = document.createElement('td'); tdIn.className = 'c-in';
       const pill = document.createElement('button');
       pill.type = 'button';
       pill.className = 'in-pill no-print-btn' + (r.checkedIn ? ' yes' : '');
@@ -697,7 +699,7 @@
       tdIn.appendChild(pill);
       tr.appendChild(tdIn);
       const tdAct = document.createElement('td');
-      tdAct.className = 'no-print';
+      tdAct.className = 'no-print c-act';
       const row = document.createElement('div'); row.className = 'row';
       const ed = document.createElement('button'); ed.type = 'button'; ed.className = 'btn sm'; ed.textContent = t('a_edit');
       ed.addEventListener('click', () => openRegEditor(r));
@@ -803,7 +805,7 @@
     const n = regs.length, att = regs.filter((r) => r.checkedIn).length;
     const confirmed = regs.filter((r) => !r.reserve).length;
     const pct = n ? Math.round(att * 100 / n) : 0;
-    const items = [['a_registered', n, ''], ['a_attended', att, 'ok'], ['a_absent', n - att, ''], ['a_pct', pct + '%', '']];
+    const items = [['a_registered', n, 'blue'], ['a_attended', att, 'ok'], ['a_absent', n - att, 'err'], ['a_pct', pct + '%', 'teal']];
     if (f.capacity) items.splice(1, 0, ['reserveLabel', n - confirmed, n > confirmed ? 'warn' : '']);
     const box = $('sumTiles');
     box.textContent = '';

@@ -8,10 +8,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;600;700&family=Readex+Pro:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="assets/styles.css?v=35">
-<link rel="stylesheet" href="assets/admin.css?v=35">
-<script src="config.js?v=35"></script>
-<script src="assets/common.js?v=35"></script>
+<link rel="stylesheet" href="assets/styles.css?v=36">
+<link rel="stylesheet" href="assets/admin.css?v=36">
+<script src="config.js?v=36"></script>
+<script src="assets/common.js?v=36"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body class="admin">
@@ -187,8 +187,8 @@
           </div>
           <div class="row start no-print">
             <button type="button" class="btn dark" id="addRegBtn" data-i18n="a_addReg">إضافة شخص</button>
-            <button type="button" class="btn" id="xlsxBtn" data-i18n="a_xlsx">تنزيل Excel</button>
-            <button type="button" class="btn" id="sumBtn" data-i18n="a_summary">ملخص الندوة</button>
+            <button type="button" class="btn tint-green" id="xlsxBtn" data-i18n="a_xlsx">تنزيل Excel</button>
+            <button type="button" class="btn tint-blue" id="sumBtn" data-i18n="a_summary">ملخص الندوة</button>
             <button type="button" class="btn" id="printBtn" data-i18n="print">طباعة التقرير</button>
           </div>
 
@@ -231,7 +231,7 @@
             </form>
           </div>
 
-          <div class="tablewrap">
+          <div class="tablewrap" id="regsWrap">
             <table>
               <thead><tr id="regsHead"></tr></thead>
               <tbody id="regsBody"></tbody>
@@ -321,6 +321,6 @@
 </main>
 
 <footer class="site-footer gutter no-print" id="siteFooter"></footer>
-<script src="assets/admin.js?v=35"></script>
+<script src="assets/admin.js?v=36"></script>
 </body>
 </html>

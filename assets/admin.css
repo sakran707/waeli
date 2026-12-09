@@ -173,3 +173,92 @@ table.compact td, table.compact th { padding: 8px 10px; white-space: normal; }
   .tabs, .toast, #tab-forms, #tab-door, #tab-settings { display: none !important; }
   .report-head { display: block; }
 }
+
+/* ===== Livelier admin palette ===== */
+.admin {
+  --blue: #1d5fd1; --blue-tint: #e6eefc;
+  --teal: #0f7c80; --teal-tint: #e0f3f3;
+  --green: #17914f; --green-tint: #dff4e7;
+  --red: #c62f25; --red-tint: #fde6e3;
+  --amber: #b26b00; --amber-tint: #fdf0d6;
+}
+
+/* Open / closed: solid, unmistakable */
+.admin .pill { gap: 7px; padding: 5px 14px; font-size: .88rem; }
+.admin .pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: none; }
+.admin .pill.is-open { background: var(--green); color: #fff; }
+.admin .pill.is-open::before { background: #fff; animation: blink 1.6s ease-in-out infinite; }
+.admin .pill.is-closed { background: var(--red); color: #fff; }
+.admin .pill.is-closed::before { background: #fff; }
+@keyframes blink { 50% { opacity: .35; } }
+
+/* Form cards with a status edge */
+.alist li.fcard { border-inline-start: 6px solid var(--line); }
+.alist li.fcard.is-open { border-inline-start-color: var(--green); }
+.alist li.fcard.is-closed { border-inline-start-color: var(--red); }
+.archive .alist li.fcard { border-inline-start-color: #b9b3a6; }
+
+/* Coloured stat tiles */
+.tile { position: relative; overflow: hidden; transition: transform .15s ease, box-shadow .15s ease; }
+.tile:hover { transform: translateY(-2px); box-shadow: 0 8px 18px -12px rgba(11, 42, 79, .35); }
+.tile.blue { background: var(--blue-tint); border-color: transparent; } .tile.blue .num { color: var(--blue); }
+.tile.teal { background: var(--teal-tint); border-color: transparent; } .tile.teal .num { color: var(--teal); }
+.tile.ok   { background: var(--green-tint); border-color: transparent; } .tile.ok .num { color: var(--green); }
+.tile.warn { background: var(--amber-tint); border-color: transparent; } .tile.warn .num { color: var(--amber); }
+.tile.err  { background: var(--red-tint); border-color: transparent; } .tile.err .num { color: var(--red); }
+.mini .tile.blue { background: var(--blue-tint); } .mini .tile.teal { background: var(--teal-tint); }
+.mini .tile.ok { background: var(--green-tint); } .mini .tile.warn { background: var(--amber-tint); } .mini .tile.err { background: var(--red-tint); }
+
+/* Tabs: active tab in blue */
+.tabs a[aria-current="page"] { background: var(--blue); }
+.btn.dark { background: var(--blue); border-color: var(--blue); }
+.btn.dark:hover { background: #174fb0; }
+.btn.tint-green { background: var(--green-tint); color: var(--green); border-color: transparent; }
+.btn.tint-green:hover { background: #cdeedb; }
+.btn.tint-blue { background: var(--blue-tint); color: var(--blue); border-color: transparent; }
+.btn.tint-blue:hover { background: #d6e3fa; }
+.seat { background: var(--green-tint); color: var(--green); }
+.seat.reserve { background: var(--amber-tint); color: var(--amber); }
+.in-pill.yes { background: var(--green); color: #fff; }
+.counter .big { color: var(--green); }
+.meter span { background: var(--green); }
+.bars .meter span { background: var(--blue); }
+.panel { box-shadow: 0 1px 2px rgba(11, 42, 79, .04); }
+
+/* Registrants as cards (the printed report keeps the table) */
+@media screen {
+  #regsWrap { border: 0; overflow: visible; margin-top: 0; }
+  #regsWrap table { display: block; }
+  #regsWrap thead { display: none; }
+  #regsBody { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+  #regsBody tr {
+    display: grid; grid-template-columns: auto 1fr auto; gap: 4px 10px; align-items: center;
+    background: var(--surface); border: 1px solid var(--line); border-inline-start: 6px solid var(--blue);
+    border-radius: 18px; padding: 14px 14px; transition: box-shadow .15s ease;
+  }
+  #regsBody tr:hover { box-shadow: 0 8px 18px -14px rgba(11, 42, 79, .4); }
+  #regsBody tr.is-in { border-inline-start-color: var(--green); }
+  #regsBody tr.is-reserve { border-inline-start-color: var(--amber); }
+  #regsBody td { display: block; border: 0; padding: 0; white-space: normal; min-width: 0; }
+  #regsBody .c-seq { grid-column: 1; grid-row: 1; font-weight: 700; color: var(--blue); background: var(--blue-tint); border-radius: 10px; padding: 2px 9px; font-size: .85rem; }
+  #regsBody .c-seq::before { content: "#"; }
+  #regsBody .c-name { grid-column: 2; grid-row: 1; font-family: var(--display); font-weight: 600; font-size: 1.05rem; line-height: 1.5; }
+  #regsBody .c-seat { grid-column: 3; grid-row: 1; }
+  #regsBody .c-work { grid-column: 1 / -1; color: var(--muted); }
+  #regsBody .c-phone, #regsBody .c-code { grid-column: 1 / -1; font-size: .9rem; text-align: start; color: var(--ink); }
+  #regsBody .c-phone::before { content: "☎  "; color: var(--muted); }
+  #regsBody .c-code { color: var(--muted); font-family: var(--mono); font-size: .82rem; }
+  #regsBody .c-in { grid-column: 1 / -1; margin-top: 8px; }
+  #regsBody .c-in .in-pill { width: 100%; justify-content: center; min-height: 44px; font-size: .95rem; }
+  #regsBody .c-act { grid-column: 1 / -1; }
+  #regsBody .c-act .row { flex-wrap: wrap; gap: 8px; }
+  #regsBody .c-act .btn { min-height: 44px; flex: 1 1 auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin .pill.is-open::before { animation: none; }
+  .tile, .tile:hover { transition: none; transform: none; }
+}
+.alist .status { justify-content: flex-start; }
+.in-pill:not(.yes) { color: var(--blue); border-color: color-mix(in srgb, var(--blue) 40%, var(--line)); }
+.in-pill:not(.yes):hover { background: var(--blue-tint); filter: none; }
