@@ -56,6 +56,8 @@
       a_attended: 'حضر',
       a_absent: 'لم يحضر',
       a_all: 'الكل',
+      a_viewTable: 'جدول',
+      a_viewCards: 'بطاقات',
       a_addReg: 'إضافة شخص',
       a_addRegTitle: 'إضافة شخص يدوياً',
       a_editReg: 'تعديل بيانات المسجّل',
@@ -215,6 +217,8 @@
       a_attended: 'Attended',
       a_absent: 'Not attended',
       a_all: 'All',
+      a_viewTable: 'Table',
+      a_viewCards: 'Cards',
       a_addReg: 'Add person',
       a_addRegTitle: 'Add a person manually',
       a_editReg: 'Edit registration',
@@ -330,6 +334,7 @@
   let forms = [];
   let regs = [];
   let regsSlug = ss.get('admin-form') || '';
+  let regsView = App.store.get('regs-view') === 'cards' ? 'cards' : 'table';
   let filter = 'all';
   let editing = null;      // form slug being edited, or '' for new
   let editingReg = null;   // reg code being edited, or '' for new
@@ -958,6 +963,8 @@
     if (!hasCap && filter === 'reserve') filter = 'all';
     $('regsFilter').querySelector('[data-v="reserve"]').hidden = !hasCap;
     setSeg($('regsFilter'), filter);
+    setSeg($('regsView'), regsView);
+    $('regsWrap').classList.toggle('cards', regsView === 'cards');
 
     // Columns: number, [seat], name, workplace, phone, code, attendance, actions
     const head = $('regsHead');
@@ -1097,6 +1104,14 @@
 
   $('regsForm').addEventListener('change', (e) => { regsSlug = e.target.value; ss.set('admin-form', regsSlug); $('doorForm').value = regsSlug; closeRegEditor(); $('promoNote').hidden = true; $('sumPanel').hidden = true; loadRegs(); });
   $('regsSearch').addEventListener('input', renderRegs);
+  // Table by default; cards if the admin picks them (remembered on this device).
+  $('regsView').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    regsView = b.dataset.v;
+    App.store.set('regs-view', regsView);
+    renderRegs();
+  });
   $('regsFilter').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { filter = b.dataset.v; renderRegs(); } });
 
   // ---------- summary ----------

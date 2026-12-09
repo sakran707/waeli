@@ -8,10 +8,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;600;700&family=Readex+Pro:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="assets/styles.css?v=43">
-<link rel="stylesheet" href="assets/admin.css?v=43">
-<script src="config.js?v=43"></script>
-<script src="assets/common.js?v=43"></script>
+<link rel="stylesheet" href="assets/styles.css?v=44">
+<link rel="stylesheet" href="assets/admin.css?v=44">
+<script src="config.js?v=44"></script>
+<script src="assets/common.js?v=44"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body class="admin">
@@ -194,6 +194,10 @@
               <button type="button" role="radio" data-v="out" data-i18n="a_absent">لم يحضر</button>
               <button type="button" role="radio" data-v="reserve" data-i18n="reserveLabel">احتياط</button>
             </div>
+            <div class="seg view-seg" id="regsView" role="radiogroup" aria-label="view">
+              <button type="button" role="radio" data-v="table" data-i18n="a_viewTable">جدول</button>
+              <button type="button" role="radio" data-v="cards" data-i18n="a_viewCards">بطاقات</button>
+            </div>
           </div>
           <div class="row start no-print">
             <button type="button" class="btn dark" id="addRegBtn" data-i18n="a_addReg">إضافة شخص</button>
@@ -331,6 +335,6 @@
 </main>
 
 <footer class="site-footer gutter no-print" id="siteFooter"></footer>
-<script src="assets/admin.js?v=43"></script>
+<script src="assets/admin.js?v=44"></script>
 </body>
 </html>
