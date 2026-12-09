@@ -28,16 +28,16 @@
     ar: {
       langBtn: 'English',
       home: 'الرئيسية',
-      forms: 'نماذج التسجيل',
-      formsSub: 'اختر النموذج المناسب وعبّئ بياناتك.',
-      openForm: 'فتح النموذج',
+      forms: 'الندوات',
+      formsSub: 'اختر الندوة وعبّئ بياناتك للتسجيل.',
+      openForm: 'التسجيل في الندوة',
       open: 'مفتوح',
       closed: 'مغلق',
       deadline: 'آخر موعد:',
-      noForms: 'لا توجد نماذج حالياً.',
+      noForms: 'لا توجد ندوات حالياً.',
       loading: 'جاري التحميل…',
       loadErr: 'تعذّر تحميل الصفحة. تحقّق من الاتصال وأعد المحاولة.',
-      notFound: 'هذا النموذج غير موجود.',
+      notFound: 'هذه الندوة غير موجودة.',
       name: 'الاسم الثلاثي',
       work: 'مكان العمل',
       phone: 'رقم الهاتف',
@@ -52,8 +52,8 @@
       errNet: 'تعذّر الإرسال. تحقّق من الاتصال وأعد المحاولة.',
       errServer: 'تعذّر الحفظ. أعد المحاولة بعد قليل.',
       closedTitle: 'التسجيل مغلق',
-      closedBody: 'هذا النموذج مغلق ولم يعد يستقبل طلبات جديدة.',
-      otherForms: 'عرض النماذج الأخرى',
+      closedBody: 'التسجيل في هذه الندوة مغلق ولم يعد يستقبل طلبات جديدة.',
+      otherForms: 'عرض الندوات الأخرى',
       doneTitle: 'تم التسجيل',
       dupTitle: 'أنت مسجّل مسبقاً',
       doneSub: 'احتفظ بصورة لهذه البطاقة وأبرزها عند الدخول.',
@@ -100,12 +100,12 @@
       rights: 'جميع الحقوق محفوظة.',
       // Organizer
       adminTitle: 'لوحة المنظّم',
-      pickForm: 'النموذج',
+      pickForm: 'الندوة',
       qrTitle: 'رمز التسجيل',
       qrSub: 'اطبعه أو اعرضه على الشاشة عند باب القاعة.',
       copy: 'نسخ الرابط',
       copied: 'تم النسخ',
-      openReg: 'فتح النموذج',
+      openReg: 'فتح صفحة التسجيل',
       total: 'مسجّل لحد الآن',
       updated: 'آخر تحديث',
       refresh: 'تحديث',
@@ -127,16 +127,16 @@
     en: {
       langBtn: 'العربية',
       home: 'Home',
-      forms: 'Registration forms',
-      formsSub: 'Pick the form that fits and fill in your details.',
-      openForm: 'Open form',
+      forms: 'Seminars',
+      formsSub: 'Pick a seminar and fill in your details to register.',
+      openForm: 'Register',
       open: 'Open',
       closed: 'Closed',
       deadline: 'Deadline:',
-      noForms: 'No forms right now.',
+      noForms: 'No seminars right now.',
       loading: 'Loading…',
       loadErr: 'Could not load the forms. Check your connection and refresh.',
-      notFound: 'This form does not exist.',
+      notFound: 'This seminar does not exist.',
       name: 'Full name',
       work: 'Workplace',
       phone: 'Phone number',
@@ -151,8 +151,8 @@
       errNet: 'Your request did not go through. Check your connection and try again.',
       errServer: 'Saving failed. Please try again in a moment.',
       closedTitle: 'Registration is closed',
-      closedBody: 'This form is closed and no longer accepts submissions.',
-      otherForms: 'View other forms',
+      closedBody: 'Registration for this seminar is closed.',
+      otherForms: 'View other seminars',
       doneTitle: 'You are registered',
       dupTitle: 'You are already registered',
       doneSub: 'Keep a screenshot of this card and show it at the entrance.',
@@ -198,12 +198,12 @@
       demo: 'Demo mode: entries are kept in this browser only until the Google Sheet is connected.',
       rights: 'All rights reserved.',
       adminTitle: 'Organizer panel',
-      pickForm: 'Form',
+      pickForm: 'Seminar',
       qrTitle: 'Registration code',
       qrSub: 'Print it or show it on a screen at the entrance.',
       copy: 'Copy link',
       copied: 'Copied',
-      openReg: 'Open form',
+      openReg: 'Open registration page',
       total: 'registered so far',
       updated: 'Last updated',
       refresh: 'Refresh',
@@ -322,7 +322,7 @@
   const withOpen = (f) => {
     const st = (f.status || 'auto').toLowerCase();
     const capacity = Math.max(0, parseInt(f.capacity, 10) || 0);
-    f = Object.assign({ certOpen: true, certTitle: 'شهادة مشاركة', certIntro: 'تمنح مؤسسة الوائلي الفكرية هذه الشهادة إلى',
+    f = Object.assign({ selfToken: 'demo', certOpen: true, certTitle: 'شهادة مشاركة', certIntro: 'تمنح مؤسسة الوائلي الفكرية هذه الشهادة إلى',
       certBody: 'تقديراً لحضوركم ومشاركتكم الفاعلة في الندوة الموسومة\n«{العنوان}»', certSignerName: 'الدكتور وائل الطائي', certSignerTitle: 'رئيس مؤسسة الوائلي الفكرية',
       certOccasion: '', certClosing: 'مع خالص التقدير والاعتزاز، متمنين لكم دوام التوفيق والنجاح.' }, f);
     return Object.assign({}, f, { status: st, capacity: capacity, full: capacity > 0 && demoRows(f.slug).length >= capacity, open: st === 'open' || (st !== 'closed' && (!f.deadline || todayBaghdad() <= f.deadline)) });
@@ -382,6 +382,19 @@
       }
       return { ok: false, error: 'not_found' };
     }
+    if (p.action === 'self') {
+      if (!form || p.t !== (form.selfToken || 'demo')) return { ok: false, error: 'bad_token' };
+      const at = Date.parse(form.startsAt);
+      if (isNaN(at)) return { ok: false, error: 'no_time' };
+      if (Date.now() < at - 3600e3) return { ok: false, error: 'early', opensAt: new Date(at - 3600e3 + 3 * 3600e3).toISOString().slice(0, 16) + '+03:00' };
+      if (Date.now() > at + 3 * 3600e3) return { ok: false, error: 'ended' };
+      const rows = demoRows(form.slug), code = String(p.code || '').trim().toUpperCase(), phone = normPhone(p.phone);
+      const i = rows.findIndex((r) => r[1] === code && r[4] === phone);
+      if (i === -1) return { ok: false, error: 'not_found' };
+      const already = !!rows[i][6];
+      if (!already) { rows[i][6] = nowBaghdad(); jset('demo-' + form.slug, rows); }
+      return { ok: true, already: already, name: rows[i][2], code: code, checkedIn: rows[i][6], certOpen: form.certOpen !== false };
+    }
     if (p.action === 'verify') {
       const code = String(p.token || '').replace(/^demo-/, '');
       for (const f of forms) {
@@ -410,6 +423,7 @@
           certOpen: !!f.certOpen, certTitle: f.certTitle, certIntro: f.certIntro, certBody: f.certBody, certSignerName: f.certSignerName || '', certSignerTitle: f.certSignerTitle, certOccasion: f.certOccasion || '', certClosing: f.certClosing || '',
           startsAt: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(f.startsAt || '') ? f.startsAt.slice(0, 16) + '+03:00' : '', mapUrl: /^https:\/\//.test(f.mapUrl || '') ? f.mapUrl : '' };
         const prev = i > -1 ? raw[i] : {};
+        clean.selfToken = prev.selfToken || 'demo';
         clean.postponed = 'postponed' in f ? f.postponed === true : !!prev.postponed;
         clean.postponedFrom = 'postponedFrom' in f ? (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(f.postponedFrom || '') ? f.postponedFrom.slice(0, 16) + '+03:00' : '') : (prev.postponedFrom || '');
         Object.keys(clean).forEach((k) => { if (clean[k] === undefined) delete clean[k]; });
@@ -429,6 +443,11 @@
     const rows = rowsOf(form.slug);
     switch (p.action) {
       case 'regs.list': return { ok: true, capacity: form.capacity, regs: regsOf(form, rows) };
+      case 'self.rotate': {
+        const raw = demoFormsRaw(), j = raw.findIndex((x) => x.slug === form.slug);
+        raw[j].selfToken = Math.random().toString(36).slice(2, 14);
+        jset('demo-forms', raw); return { ok: true, selfToken: raw[j].selfToken };
+      }
       case 'regs.add': { const o = person(p); return o ? demoAdd(form, o) : { ok: false, error: 'missing' }; }
       case 'regs.update': {
         const o = person(p); if (!o) return { ok: false, error: 'missing' };

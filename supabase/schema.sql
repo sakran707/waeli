@@ -70,6 +70,10 @@ alter table public.forms add column if not exists map_url text not null default 
 -- Postponement: flag plus the original start, shown on the public pages (added later).
 alter table public.forms add column if not exists postponed boolean not null default false;
 alter table public.forms add column if not exists postponed_from timestamptz;
+-- Code inside the attendance QR posted at the venue (self check-in); the admin can change it.
+alter table public.forms add column if not exists self_token text;
+update public.forms set self_token = substr(replace(gen_random_uuid()::text, '-', ''), 1, 12) where self_token is null;
+alter table public.forms alter column self_token set default substr(replace(gen_random_uuid()::text, '-', ''), 1, 12);
 -- Secret per registration, printed as a QR on the certificate to prove it is genuine.
 alter table public.registrations add column if not exists verify_token uuid not null default gen_random_uuid();
 create unique index if not exists registrations_verify_token on public.registrations (verify_token);
@@ -152,6 +156,7 @@ begin
       'certOpen', f.cert_open, 'certTitle', f.cert_title, 'certIntro', f.cert_intro, 'certBody', f.cert_body,
       'certSignerName', f.cert_signer_name, 'certSignerTitle', f.cert_signer_title,
       'certOccasion', f.cert_occasion, 'certClosing', f.cert_closing,
+      'selfToken', f.self_token,
       'registered', n,
       'attended', (select count(*) from public.registrations where form_slug = f.slug and checked_in is not null),
       'reserve', greatest(0, case when f.capacity > 0 then n - f.capacity else 0 end));
@@ -282,6 +287,34 @@ begin
     if not f.cert_open then return jsonb_build_object('ok', false, 'error', 'not_open'); end if;
     if r.checked_in is null then return jsonb_build_object('ok', false, 'error', 'not_attended'); end if;
     return jsonb_build_object('ok', true, 'name', r.name, 'code', r.code, 'verify', r.verify_token, 'cert', private.cert_json(f));
+  end if;
+
+  if action = 'self' then
+    -- Self check-in from the QR at the venue: right code in the QR, during the event, own card code + phone.
+    select * into f from public.forms where slug = p->>'form' and deleted_at is null;
+    if not found or f.self_token is null or f.self_token <> btrim(coalesce(p->>'t', '')) then
+      perform pg_sleep(0.3);
+      return jsonb_build_object('ok', false, 'error', 'bad_token');
+    end if;
+    if f.starts_at is null then return jsonb_build_object('ok', false, 'error', 'no_time'); end if;
+    if now() < f.starts_at - interval '1 hour' then
+      return jsonb_build_object('ok', false, 'error', 'early',
+        'opensAt', to_char((f.starts_at - interval '1 hour') at time zone 'Asia/Baghdad', 'YYYY-MM-DD"T"HH24:MI') || '+03:00');
+    end if;
+    if now() > f.starts_at + interval '3 hours' then return jsonb_build_object('ok', false, 'error', 'ended'); end if;
+    select * into r from public.registrations
+    where form_slug = f.slug and code = v_code and phone = private.norm_phone(p->>'phone');
+    if not found then
+      perform pg_sleep(0.5); -- slows down guessing
+      return jsonb_build_object('ok', false, 'error', 'not_found');
+    end if;
+    if r.checked_in is not null then
+      return jsonb_build_object('ok', true, 'already', true, 'name', r.name, 'code', r.code,
+        'checkedIn', private.fmt(r.checked_in), 'certOpen', f.cert_open);
+    end if;
+    update public.registrations set checked_in = now() where id = r.id returning * into r;
+    return jsonb_build_object('ok', true, 'already', false, 'name', r.name, 'code', r.code,
+      'checkedIn', private.fmt(r.checked_in), 'certOpen', f.cert_open);
   end if;
 
   if action = 'verify' then
@@ -418,6 +451,12 @@ begin
 
   if action = 'regs.list' then
     return jsonb_build_object('ok', true, 'capacity', f.capacity, 'regs', private.regs(f));
+  end if;
+
+  if action = 'self.rotate' then
+    update public.forms set self_token = substr(replace(gen_random_uuid()::text, '-', ''), 1, 12)
+    where slug = f.slug returning self_token into v;
+    return jsonb_build_object('ok', true, 'selfToken', v);
   end if;
 
   if action = 'regs.add' then

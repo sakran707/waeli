@@ -8,10 +8,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;600;700&family=Readex+Pro:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="assets/styles.css?v=42">
-<link rel="stylesheet" href="assets/admin.css?v=42">
-<script src="config.js?v=42"></script>
-<script src="assets/common.js?v=42"></script>
+<link rel="stylesheet" href="assets/styles.css?v=43">
+<link rel="stylesheet" href="assets/admin.css?v=43">
+<script src="config.js?v=43"></script>
+<script src="assets/common.js?v=43"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body class="admin">
@@ -22,7 +22,7 @@
     <div class="container wide">
       <nav class="crumbs" aria-label="Breadcrumb">
         <ol>
-          <li><a href="./" data-i18n="forms">نماذج التسجيل</a></li>
+          <li><a href="./" data-i18n="forms">الندوات</a></li>
           <li><span aria-current="page" data-i18n="a_title">لوحة الإدارة</span></li>
         </ol>
       </nav>
@@ -57,7 +57,7 @@
           <p data-i18n="a_welcomeNote">هذه لوحة الإدارة الخاصة بحضرتكم، والاطلاع عليها والتعديل فيها متاحان لحضرتكم فقط.</p>
         </section>
         <nav class="tabs no-print" aria-label="Sections" id="tabs">
-          <a href="#forms" data-tab="forms" data-i18n="a_tabForms">النماذج</a>
+          <a href="#forms" data-tab="forms" data-i18n="a_tabForms">الندوات</a>
           <a href="#regs" data-tab="regs" data-i18n="a_tabRegs">المسجّلين</a>
           <a href="#door" data-tab="door" data-i18n="a_tabDoor">الحضور بالباب</a>
           <a href="#settings" data-tab="settings" data-i18n="a_tabSettings">الإعدادات</a>
@@ -68,8 +68,8 @@
         <section id="tab-forms" class="stack" hidden>
           <div id="formsList" class="stack">
             <div class="headrow">
-              <h2 class="h2" data-i18n="a_tabForms">النماذج</h2>
-              <button type="button" class="btn dark" id="newFormBtn" data-i18n="a_newForm">نموذج جديد</button>
+              <h2 class="h2" data-i18n="a_tabForms">الندوات</h2>
+              <button type="button" class="btn dark" id="newFormBtn" data-i18n="a_newForm">ندوة جديدة</button>
             </div>
             <ul class="alist" id="formsUl"></ul>
             <details class="archive" id="archiveBox" hidden>
@@ -147,7 +147,7 @@
               <div class="actions span2">
                 <button type="submit" class="btn dark" id="feSave" data-i18n="a_save">حفظ</button>
                 <button type="button" class="btn" id="feCancel" data-i18n="a_cancel">إلغاء</button>
-                <button type="button" class="btn danger" id="feDelete" data-i18n="a_deleteForm">حذف النموذج</button>
+                <button type="button" class="btn danger" id="feDelete" data-i18n="a_deleteForm">حذف الندوة</button>
               </div>
             </form>
           </div>
@@ -159,11 +159,16 @@
             </div>
             <div class="qrbox">
               <div class="qr" id="qrBox"></div>
+              <p class="hint qr-note" id="qrNote" hidden></p>
               <p class="link" id="qrLink"></p>
               <div class="row">
                 <button type="button" class="btn" id="qrCopy" data-i18n="copy">نسخ الرابط</button>
                 <button type="button" class="btn" id="qrDownload" data-i18n="a_qrDownload">تنزيل الرمز</button>
-                <a class="btn" id="qrOpen" target="_blank" rel="noopener" data-i18n="openReg">فتح النموذج</a>
+                <a class="btn" id="qrOpen" target="_blank" rel="noopener" data-i18n="openReg">فتح صفحة التسجيل</a>
+              </div>
+              <div class="row" id="attRow" hidden>
+                <button type="button" class="btn tint-green" id="qrPoster" data-i18n="a_poster">تنزيل الملصق للطباعة</button>
+                <button type="button" class="btn danger" id="qrRotate" data-i18n="a_rotate">تغيير الباركود</button>
               </div>
             </div>
           </div>
@@ -172,7 +177,7 @@
         <!-- Registrations -->
         <section id="tab-regs" class="stack" hidden>
           <div class="field picker no-print">
-            <label for="regsForm" data-i18n="pickForm">النموذج</label>
+            <label for="regsForm" data-i18n="pickForm">الندوة</label>
             <select id="regsForm" class="select"></select>
           </div>
           <div class="print-only report-head">
@@ -248,7 +253,7 @@
         <!-- Door check-in -->
         <section id="tab-door" class="stack" hidden>
           <div class="field picker">
-            <label for="doorForm" data-i18n="pickForm">النموذج</label>
+            <label for="doorForm" data-i18n="pickForm">الندوة</label>
             <select id="doorForm" class="select"></select>
           </div>
           <div class="door">
@@ -326,6 +331,6 @@
 </main>
 
 <footer class="site-footer gutter no-print" id="siteFooter"></footer>
-<script src="assets/admin.js?v=42"></script>
+<script src="assets/admin.js?v=43"></script>
 </body>
 </html>

@@ -6,12 +6,12 @@
       a_login: 'دخول',
       a_logout: 'خروج',
       a_demo: 'نسخة تجريبية: أي مفتاح يفتح اللوحة، والتغييرات تُحفظ في هذا المتصفح فقط.',
-      a_tabForms: 'النماذج',
+      a_tabForms: 'الندوات',
       a_tabRegs: 'المسجّلين',
       a_tabDoor: 'الحضور بالباب',
       a_tabSettings: 'الإعدادات',
-      a_newForm: 'نموذج جديد',
-      a_editForm: 'تعديل النموذج',
+      a_newForm: 'ندوة جديدة',
+      a_editForm: 'تعديل الندوة',
       a_fTitle: 'العنوان',
       a_fSubtitle: 'وصف مختصر',
       a_fDeadline: 'آخر موعد',
@@ -34,7 +34,7 @@
       a_certHeading: 'عنوان الشهادة',
       a_certIntro: 'النص قبل الاسم',
       a_certBody: 'النص بعد الاسم',
-      a_certBodyHint: '{العنوان} يتبدّل بعنوان النموذج.',
+      a_certBodyHint: '{العنوان} يتبدّل بعنوان الندوة.',
       a_certSignerName: 'اسم الموقّع',
       a_certOccasion: 'المناسبة (اختياري)',
       a_certClosing: 'عبارة الختام',
@@ -44,14 +44,14 @@
       a_saved: 'تم الحفظ',
       a_cancel: 'إلغاء',
       a_close: 'إغلاق',
-      a_deleteForm: 'حذف النموذج',
+      a_deleteForm: 'حذف الندوة',
       a_confirmDelete: 'اضغط مرة أخرى للتأكيد',
-      a_formDeleted: 'تم حذف النموذج، وبقيت بيانات المسجّلين محفوظة في الجدول.',
+      a_formDeleted: 'تم حذف الندوة، وبقيت بيانات المسجّلين محفوظة.',
       a_edit: 'تعديل',
       a_regsBtn: 'المسجّلين',
       a_qr: 'الرابط والرمز',
       a_qrDownload: 'تنزيل الرمز',
-      a_noFormsAdmin: 'لا توجد نماذج بعد.',
+      a_noFormsAdmin: 'لا توجد ندوات بعد.',
       a_registered: 'مسجّل',
       a_attended: 'حضر',
       a_absent: 'لم يحضر',
@@ -70,7 +70,7 @@
       a_camErr: 'تعذّر تشغيل الكاميرا. اسمح للموقع باستخدامها أو اكتب الرمز يدوياً.',
       a_inOk: 'تم تسجيل الحضور',
       a_inAlready: 'مسجّل حضوره مسبقاً',
-      a_inNone: 'الرمز غير مسجّل في هذا النموذج',
+      a_inNone: 'الرمز غير مسجّل في هذه الندوة',
       a_inAt: 'وقت الحضور',
       a_undo: 'تراجع',
       a_checking: 'جاري التحقق…',
@@ -91,6 +91,16 @@
       a_welcome: 'أهلاً وسهلاً، دكتور وائل',
       a_welcomeNote: 'هذه لوحة الإدارة الخاصة بحضرتكم، والاطلاع عليها والتعديل فيها متاحان لحضرتكم فقط.',
       a_archive: 'الندوات المنتهية',
+      a_attQr: 'باركود الحضور',
+      a_attQrTitle: 'باركود الحضور الذاتي',
+      a_attNote: 'اطبعه وعلّقه في القاعة: يمسحه الحاضر بموبايله ويؤكّد حضوره بنفسه. يعمل من {from} حتى {to}، والحضور من الباب يبقى كما هو.',
+      a_attNoTime: 'حدّد موعد الندوة أولاً، فالباركود يعمل من ساعة قبلها حتى نهايتها.',
+      a_poster: 'تنزيل الملصق للطباعة',
+      a_rotate: 'تغيير الباركود',
+      a_rotated: 'تغيّر الباركود، والملصق القديم لم يعد يعمل. اطبع الملصق الجديد.',
+      p_scan: 'امسح الرمز لتسجيل حضورك',
+      p_sub: 'بكاميرا الموبايل، ثم اضغط «تأكيد حضوري»',
+      p_time: 'يعمل من ساعة قبل الندوة حتى نهايتها',
       a_tLeft: 'باقي {d}',
       a_tLive: 'منعقدة الآن منذ {d}',
       a_tEnded: 'انتهت منذ {d}',
@@ -139,12 +149,12 @@
       wa_cert: 'شهادة المشاركة جاهزة على الرابط الآتي، ويُطلب عند فتحها رقم الهاتف المسجّل:',
       wa_promo: 'يسرّنا إبلاغكم بتأكيد مقعدكم في «{title}».',
       e_bad_key: 'المفتاح غير صحيح.',
-      e_slug_taken: 'هذا الرابط مستخدم لنموذج آخر.',
+      e_slug_taken: 'هذا الرابط مستخدم لندوة أخرى.',
       e_missing: 'يرجى ملء الحقول المطلوبة بشكل صحيح.',
       e_bad_date: 'تاريخ آخر موعد غير صحيح.',
-      e_phone_taken: 'رقم الهاتف مسجّل لشخص آخر في هذا النموذج.',
+      e_phone_taken: 'رقم الهاتف مسجّل لشخص آخر في هذه الندوة.',
       e_not_found: 'التسجيل غير موجود. أعد تحميل الصفحة.',
-      e_no_form: 'النموذج غير موجود. أعد تحميل الصفحة.',
+      e_no_form: 'الندوة غير موجودة. أعد تحميل الصفحة.',
       e_weak_key: 'يجب أن يتكوّن المفتاح من ٨ أحرف على الأقل.',
       e_key_mismatch: 'المفتاحان غير متطابقين.',
       e_net: 'تعذّر الاتصال. تحقّق من الإنترنت.',
@@ -155,12 +165,12 @@
       a_login: 'Sign in',
       a_logout: 'Sign out',
       a_demo: 'Demo mode: any key opens the panel, and changes are kept in this browser only.',
-      a_tabForms: 'Forms',
+      a_tabForms: 'Seminars',
       a_tabRegs: 'Registrations',
       a_tabDoor: 'Door check-in',
       a_tabSettings: 'Settings',
-      a_newForm: 'New form',
-      a_editForm: 'Edit form',
+      a_newForm: 'New seminar',
+      a_editForm: 'Edit seminar',
       a_fTitle: 'Title',
       a_fSubtitle: 'Short description',
       a_fDeadline: 'Deadline',
@@ -183,7 +193,7 @@
       a_certHeading: 'Certificate title',
       a_certIntro: 'Text before the name',
       a_certBody: 'Text after the name',
-      a_certBodyHint: '{العنوان} is replaced with the form title.',
+      a_certBodyHint: '{العنوان} is replaced with the seminar title.',
       a_certSignerName: 'Signer name',
       a_certOccasion: 'Occasion (optional)',
       a_certClosing: 'Closing line',
@@ -193,14 +203,14 @@
       a_saved: 'Saved',
       a_cancel: 'Cancel',
       a_close: 'Close',
-      a_deleteForm: 'Delete form',
+      a_deleteForm: 'Delete seminar',
       a_confirmDelete: 'Click again to confirm',
-      a_formDeleted: 'Form deleted. Its registrations sheet is kept in the spreadsheet.',
+      a_formDeleted: 'Seminar deleted. Its registrations are kept.',
       a_edit: 'Edit',
       a_regsBtn: 'Registrations',
       a_qr: 'Link & QR',
       a_qrDownload: 'Download QR',
-      a_noFormsAdmin: 'No forms yet. Create one with “New form”.',
+      a_noFormsAdmin: 'No seminars yet.',
       a_registered: 'Registered',
       a_attended: 'Attended',
       a_absent: 'Not attended',
@@ -219,7 +229,7 @@
       a_camErr: 'The camera did not start. Allow camera access, or type the code.',
       a_inOk: 'Checked in',
       a_inAlready: 'Already checked in',
-      a_inNone: 'This code is not in this form',
+      a_inNone: 'This code is not registered for this seminar',
       a_inAt: 'Checked in at',
       a_undo: 'Undo',
       a_checking: 'Checking…',
@@ -240,6 +250,16 @@
       a_welcome: 'Welcome, Dr. Wael',
       a_welcomeNote: 'This is your administration panel. Only you can view and edit it.',
       a_archive: 'Past events',
+      a_attQr: 'Check-in QR',
+      a_attQrTitle: 'Self check-in QR',
+      a_attNote: 'Print it and post it in the hall: attendees scan it with their phones and confirm their own attendance. It works from {from} until {to}; door check-in still works.',
+      a_attNoTime: 'Set the seminar time first: the code works from an hour before it until it ends.',
+      a_poster: 'Download poster to print',
+      a_rotate: 'Change the QR',
+      a_rotated: 'The QR changed and the old poster no longer works. Print the new one.',
+      p_scan: 'Scan to check in',
+      p_sub: 'With your phone camera, then tap “Confirm my attendance”',
+      p_time: 'Works from an hour before the seminar until it ends',
       a_tLeft: '{d} to go',
       a_tLive: 'On now, for {d}',
       a_tEnded: 'Ended {d} ago',
@@ -507,7 +527,8 @@
       row.append(
         mk('a_edit', () => openEditor(f.slug)),
         mk('a_regsBtn', () => { regsSlug = f.slug; ss.set('admin-form', f.slug); location.hash = 'regs'; }),
-        mk('a_qr', () => openQR(f))
+        mk('a_qr', () => openQR(f)),
+        mk('a_attQr', () => openAttendQR(f), 'tint-green')
       );
       if (!ended(f)) row.append(mk('a_postpone', () => askPostpone(f, li), 'post-btn'));
       li.appendChild(row);
@@ -752,21 +773,103 @@
     }
   });
 
-  // QR panel
-  let qrSlug = '';
-  function openQR(f) {
-    qrSlug = f.slug;
-    const url = formUrl(f.slug);
-    $('qrTitle').textContent = oneLine(f.title);
+  // QR panel: the registration link, or the self check-in code posted at the venue.
+  let qrSlug = '', qrUrl = '', qrMode = 'reg';
+  function showQR(f, url, mode) {
+    qrSlug = f.slug; qrUrl = url; qrMode = mode;
+    $('qrTitle').textContent = (mode === 'att' ? t('a_attQrTitle') + ' · ' : '') + oneLine(f.title);
     $('qrLink').textContent = url;
     $('qrOpen').href = url;
+    $('qrOpen').hidden = mode === 'att';
+    $('attRow').hidden = mode !== 'att';
     App.drawQR($('qrBox'), url, 240);
     $('qrPanel').hidden = false;
     $('qrPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
+  function openQR(f) {
+    $('qrNote').hidden = true;
+    showQR(f, formUrl(f.slug), 'reg');
+  }
+  const attendUrl = (f) => siteUrl('attend?f=' + encodeURIComponent(f.slug) + '&t=' + encodeURIComponent(f.selfToken || ''));
+  function openAttendQR(f) {
+    const at = Date.parse(f.startsAt);
+    const note = $('qrNote');
+    if (isNaN(at)) note.textContent = t('a_attNoTime');
+    else {
+      const iso = (ms) => new Date(ms + 3 * 3600e3).toISOString().slice(0, 16) + '+03:00'; // Baghdad time
+      const a = App.eventParts(iso(at - 3600e3)), b = App.eventParts(iso(at + 3 * 3600e3));
+      note.textContent = fill('a_attNote', { from: a.day + ' ' + a.time, to: b.time });
+    }
+    note.hidden = false;
+    showQR(f, attendUrl(f), 'att');
+  }
+  armed($('qrRotate'), async () => {
+    const f = forms.find((x) => x.slug === qrSlug);
+    if (!f) return;
+    $('qrRotate').disabled = true;
+    try {
+      const res = await call('self.rotate', { form: f.slug });
+      f.selfToken = res.selfToken;
+      openAttendQR(f);
+      toast(t('a_rotated'));
+    } catch (err) { toast(errMsg(err)); }
+    finally { $('qrRotate').disabled = false; }
+  });
+
+  // A4 poster with the check-in code, drawn here so it prints the same everywhere.
+  $('qrPoster').addEventListener('click', async () => {
+    const f = forms.find((x) => x.slug === qrSlug);
+    if (!f) return;
+    const tmp = document.createElement('div');
+    App.drawQR(tmp, qrUrl, 760); // full size for print
+    const qr = tmp.querySelector('canvas');
+    if (!qr) return;
+    try { await document.fonts.ready; } catch (e) { /* draw with what we have */ }
+    const W = 1240, H = 1754, c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const x = c.getContext('2d');
+    const NAVY = '#0b2a4f', GOLD = '#c19a3f', KUFI = '"Noto Kufi Arabic", "Readex Pro", sans-serif';
+    x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
+    x.fillStyle = NAVY; x.fillRect(0, 0, W, 230);
+    x.fillStyle = GOLD; x.fillRect(0, 230, W, 8);
+    x.direction = 'rtl'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillStyle = '#fff'; x.font = '700 54px ' + KUFI;
+    x.fillText(App.orgName(), W / 2, 118);
+    const wrap = (text, font, maxW) => {
+      x.font = font;
+      const out = [];
+      String(text).split(/\n/).forEach((para) => {
+        let line = '';
+        para.split(/\s+/).forEach((w) => { const tryL = line ? line + ' ' + w : w; if (x.measureText(tryL).width > maxW && line) { out.push(line); line = w; } else line = tryL; });
+        if (line) out.push(line);
+      });
+      return out;
+    };
+    let y = 330;
+    x.fillStyle = NAVY;
+    wrap(f.title, '700 50px ' + KUFI, W - 180).forEach((l) => { x.font = '700 50px ' + KUFI; x.fillText(l, W / 2, y); y += 78; });
+    y += 30;
+    x.fillStyle = '#1f7a4a'; x.font = '700 64px ' + KUFI; x.fillText(t('p_scan'), W / 2, y); y += 70;
+    x.fillStyle = '#5d6876'; x.font = '500 34px ' + KUFI; x.fillText(t('p_sub'), W / 2, y); y += 60;
+    const size = Math.min(760, H - y - 230);
+    const qx = (W - size) / 2;
+    x.fillStyle = '#fff'; x.strokeStyle = GOLD; x.lineWidth = 6;
+    x.beginPath(); x.roundRect(qx - 40, y, size + 80, size + 80, 36); x.fill(); x.stroke();
+    x.imageSmoothingEnabled = false;
+    x.drawImage(qr, qx, y + 40, size, size);
+    y += size + 80 + 70;
+    x.fillStyle = NAVY; x.font = '600 34px ' + KUFI; x.fillText(t('p_time'), W / 2, y);
+    const ev = App.eventParts(f.startsAt);
+    if (ev) { x.fillStyle = '#5d6876'; x.font = '500 32px ' + KUFI; x.fillText(ev.day + ' ' + ev.date + (App.lang === 'en' ? ', ' : '، ') + ev.time, W / 2, y + 56); }
+    x.fillStyle = GOLD; x.fillRect(0, H - 24, W, 24);
+    const a = document.createElement('a');
+    a.href = c.toDataURL('image/png');
+    a.download = 'attendance-qr-' + f.slug + '.png';
+    document.body.appendChild(a); a.click(); a.remove();
+  });
   $('qrClose').addEventListener('click', () => { $('qrPanel').hidden = true; });
   $('qrCopy').addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(formUrl(qrSlug)); toast(t('copied')); }
+    try { await navigator.clipboard.writeText(qrUrl); toast(t('copied')); }
     catch (e) { const r = document.createRange(); r.selectNodeContents($('qrLink')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
   });
   $('qrDownload').addEventListener('click', () => {
@@ -780,7 +883,7 @@
     ctx.drawImage(canvas, pad, pad);
     const a = document.createElement('a');
     a.href = out.toDataURL('image/png');
-    a.download = 'qr-' + qrSlug + '.png';
+    a.download = (qrMode === 'att' ? 'attendance-qr-' : 'qr-') + qrSlug + '.png';
     document.body.appendChild(a); a.click(); a.remove();
   });
 
