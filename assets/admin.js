@@ -89,9 +89,6 @@
       a_keySave: 'تغيير المفتاح',
       a_keyChanged: 'تم تغيير المفتاح',
       a_archive: 'الندوات المنتهية',
-      a_duplicate: 'نسخ',
-      a_copyPrefix: 'نسخة من ',
-      a_copied: 'أُنشئت نسخة مغلقة، عدّلها ثم افتح التسجيل.',
       a_wa: 'واتساب',
       a_promoted: 'انتقل من الاحتياط إلى المقاعد المؤكدة:',
       a_tellWa: 'إبلاغ {name} بواتساب',
@@ -211,9 +208,6 @@
       a_keySave: 'Change key',
       a_keyChanged: 'Key changed',
       a_archive: 'Past events',
-      a_duplicate: 'Duplicate',
-      a_copyPrefix: 'Copy of ',
-      a_copied: 'A closed copy was created. Edit it, then open registration.',
       a_wa: 'WhatsApp',
       a_promoted: 'Moved from reserve to a confirmed seat:',
       a_tellWa: 'Tell {name} on WhatsApp',
@@ -449,8 +443,7 @@
       row.append(
         mk('a_edit', () => openEditor(f.slug)),
         mk('a_regsBtn', () => { regsSlug = f.slug; ss.set('admin-form', f.slug); location.hash = 'regs'; }),
-        mk('a_qr', () => openQR(f)),
-        mk('a_duplicate', (e) => duplicateForm(f, e.currentTarget))
+        mk('a_qr', () => openQR(f))
       );
       li.appendChild(row);
       (ended(f) ? aul : ul).appendChild(li);
@@ -492,18 +485,6 @@
     $('feErr').hidden = true;
     renderForms();
     $('fe-title').focus();
-  }
-
-  // Duplicate: saved at once as a closed form with no dates, so it never shows as open by mistake.
-  async function duplicateForm(f, btn) {
-    btn.disabled = true;
-    try {
-      const copy = Object.assign({}, f, { slug: newSlug(), title: t('a_copyPrefix') + f.title, status: 'closed', deadline: '', startsAt: '' });
-      await call('forms.save', { form: copy, isNew: true });
-      await loadForms();
-      renderForms();
-      toast(t('a_copied'));
-    } catch (err) { toast(errMsg(err)); btn.disabled = false; }
   }
 
   function closeEditor() { editing = null; renderForms(); }
