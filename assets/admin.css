@@ -262,3 +262,102 @@ table.compact td, table.compact th { padding: 8px 10px; white-space: normal; }
 .alist .status { justify-content: flex-start; }
 .in-pill:not(.yes) { color: var(--blue); border-color: color-mix(in srgb, var(--blue) 40%, var(--line)); }
 .in-pill:not(.yes):hover { background: var(--blue-tint); filter: none; }
+
+/* ===== Phone layout: everything centred, one rhythm of sizes =====
+   One gap (14px), one control height (48px), one card radius (20px), one card padding (18px 16px). */
+@media screen and (max-width: 640px) {
+  .admin { --gap: 14px; --ctl: 48px; }
+  .admin .stack { gap: var(--gap); }
+  .admin .section { padding-block: 20px 32px; }
+  .admin .pagehead { padding-block: 24px 18px; }
+
+  /* Headings + their button: stacked and centred, button full width */
+  .admin .headrow { flex-direction: column; align-items: stretch; text-align: center; gap: 12px; }
+  .admin .headrow > .btn, .admin .headrow > .seg { width: 100%; }
+  .admin .pagehead .headrow { align-items: center; }
+  .admin .pagehead .headrow > .btn { width: auto; min-width: 140px; }
+  .admin .h2, .admin .h3 { text-align: center; }
+
+  /* Every button and field: the same height */
+  .admin .btn, .admin .btn.sm, .admin .select, .admin .field input, .admin .field input[type="date"], .admin .field input[type="datetime-local"] { min-height: var(--ctl); }
+  .admin .btn.sm { font-size: .92rem; padding: 0 10px; }
+  .admin .field { text-align: center; }
+  .admin .field label, .admin .field .label { justify-self: center; }
+  .admin .field input, .admin .select { text-align: center; text-align-last: center; }
+  .admin .field textarea { text-align: center; }
+  .admin .picker { max-width: none; }
+  .admin .hint { text-align: center; }
+  .admin .notice { text-align: center; }
+
+  /* Button rows: equal-width grid */
+  .admin .row, .admin .row.start, .admin .actions { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; justify-content: stretch; }
+  .admin .actions { grid-auto-flow: row; grid-template-columns: 1fr 1fr; }
+  .admin .actions > :only-child, .admin .actions .danger { margin-inline-start: 0; grid-column: 1 / -1; }
+  .admin #tab-regs > .row { grid-auto-flow: row; grid-template-columns: 1fr 1fr; }
+  .admin .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: 100%; }
+  .admin .seg button { min-height: 42px; padding: 0 6px; }
+
+  /* Panels and cards: same radius and padding */
+  .admin .panel, .admin .alist li, .admin .counter, .admin .result, #regsBody tr { border-radius: 20px; padding: 18px 16px; }
+  .admin .grid-form { gap: var(--gap); }
+
+  /* Status edge on top, so centred cards stay symmetric */
+  .alist li.fcard, .alist li.fcard.is-open, .alist li.fcard.is-closed,
+  #regsBody tr, #regsBody tr.is-in, #regsBody tr.is-reserve { border-width: 6px 1px 1px; border-color: var(--line); }
+  .alist li.fcard.is-open { border-top-color: var(--green); }
+  .alist li.fcard.is-closed { border-top-color: var(--red); }
+  .archive .alist li.fcard { border-top-color: #b9b3a6; }
+  #regsBody tr { border-top-color: var(--blue); }
+  #regsBody tr.is-in { border-top-color: var(--green); }
+  #regsBody tr.is-reserve { border-top-color: var(--amber); }
+
+  /* Form cards */
+  .alist li { text-align: center; justify-items: stretch; }
+  .alist .meta, .alist .status { justify-content: center; }
+  .alist .row { grid-auto-flow: row; grid-template-columns: 1fr 1fr; }
+  .alist .row > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .mini { grid-template-columns: none !important; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+  .mini .tile { padding: 10px 4px; text-align: center; align-content: center; min-height: 78px; }
+  .mini .tile span:not(.num) { font-size: .8rem; line-height: 1.35; }
+  .mini .tile small { font-size: .72rem; line-height: 1.2; }
+  .tiles.five, .tiles.two { grid-template-columns: 1fr 1fr !important; gap: 8px; }
+  .tile { text-align: center; padding: 14px 8px; min-height: 92px; align-content: center; }
+
+  /* Toolbar */
+  .admin .toolbar { display: grid; grid-template-columns: 100%; justify-content: stretch; gap: 10px; }
+  .admin .toolbar input[type="search"] { width: 100%; min-height: var(--ctl); text-align: center; }
+
+  /* Registrant cards: centred stack */
+  #regsBody tr { grid-template-columns: 1fr 1fr; justify-items: center; text-align: center; gap: 6px; }
+  #regsBody .c-seq { grid-column: 1; grid-row: 1; justify-self: end; }
+  #regsBody .c-seat { grid-column: 2; grid-row: 1; justify-self: start; }
+  #regsBody .c-name { grid-column: 1 / -1; grid-row: 2; font-size: 1.12rem; }
+  #regsBody .c-work, #regsBody .c-phone, #regsBody .c-code { grid-column: 1 / -1; text-align: center; }
+  #regsBody .c-in, #regsBody .c-act { width: 100%; }
+  #regsBody .c-act .row { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+
+  /* Door */
+  .keyrow { display: grid; gap: 10px; }
+  .keyrow .btn { width: 100%; }
+  .admin #camBtn { width: 100%; }
+  .hits li { flex-direction: column; text-align: center; }
+  .hits .who { justify-items: center; }
+  .hits .btn, .hits .done-tag { width: 100%; text-align: center; }
+  .result { flex-direction: column; align-items: center; text-align: center; }
+  .result .btn { width: 100%; }
+  .counter { justify-items: center; text-align: center; }
+  .counter-nums { flex-direction: column; align-items: center; gap: 4px; }
+  .counter .pct { margin-inline-start: 0; }
+  .counter .meter { width: 100%; }
+  .recent li { justify-content: space-between; }
+
+  /* Summary */
+  .sum-grid { gap: var(--gap); }
+  table.compact th, table.compact td { text-align: center; }
+
+  /* Archive */
+  .archive summary { justify-content: center; }
+
+  /* QR panel */
+  .qrbox { text-align: center; }
+}

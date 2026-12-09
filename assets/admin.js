@@ -406,8 +406,9 @@
       const d = document.createElement('div');
       d.className = 'tile' + (cls ? ' ' + cls : '');
       const n = document.createElement('span'); n.className = 'num'; n.textContent = num;
-      const l = document.createElement('span'); l.textContent = t(label) + (note ? ' ' + note : '');
+      const l = document.createElement('span'); l.textContent = t(label);
       d.append(n, l);
+      if (note) { const sm = document.createElement('small'); sm.textContent = note; d.appendChild(sm); }
       box.appendChild(d);
     });
     return box;
