@@ -90,7 +90,8 @@
       a_keyChanged: 'تم تغيير المفتاح',
       a_archive: 'الندوات المنتهية',
       a_duplicate: 'نسخ',
-      a_copyForm: 'نموذج جديد منسوخ',
+      a_copyPrefix: 'نسخة من ',
+      a_copied: 'أُنشئت نسخة مغلقة، عدّلها ثم افتح التسجيل.',
       a_wa: 'واتساب',
       a_promoted: 'انتقل من الاحتياط إلى المقاعد المؤكدة:',
       a_tellWa: 'إبلاغ {name} بواتساب',
@@ -211,7 +212,8 @@
       a_keyChanged: 'Key changed',
       a_archive: 'Past events',
       a_duplicate: 'Duplicate',
-      a_copyForm: 'New form (copy)',
+      a_copyPrefix: 'Copy of ',
+      a_copied: 'A closed copy was created. Edit it, then open registration.',
       a_wa: 'WhatsApp',
       a_promoted: 'Moved from reserve to a confirmed seat:',
       a_tellWa: 'Tell {name} on WhatsApp',
@@ -256,7 +258,6 @@
   let regsSlug = ss.get('admin-form') || '';
   let filter = 'all';
   let editing = null;      // form slug being edited, or '' for new
-  let copyFrom = null;     // form being duplicated into a new one
   let editingReg = null;   // reg code being edited, or '' for new
   let lastCheckin = null;  // {slug, code} for undo
   const recent = [];
@@ -449,7 +450,7 @@
         mk('a_edit', () => openEditor(f.slug)),
         mk('a_regsBtn', () => { regsSlug = f.slug; ss.set('admin-form', f.slug); location.hash = 'regs'; }),
         mk('a_qr', () => openQR(f)),
-        mk('a_duplicate', () => openEditor('', f))
+        mk('a_duplicate', (e) => duplicateForm(f, e.currentTarget))
       );
       li.appendChild(row);
       (ended(f) ? aul : ul).appendChild(li);
@@ -462,15 +463,11 @@
     return !!f.deadline && f.deadline < App.nowBaghdad().slice(0, 10);
   }
 
-  // src: copy every field of another form into a new one (dates are left for the new event).
-  function openEditor(slug, src) {
+  function openEditor(slug) {
     editing = slug;
-    copyFrom = src || null;
     $('qrPanel').hidden = true;
-    const f = src ? Object.assign({}, src, { deadline: '', startsAt: '', status: 'auto' })
-      : forms.find((x) => x.slug === slug) || { status: 'auto', codePrefix: '' };
-    const keep = !!(slug || src); // existing values, not new-form defaults
-    $('feTitle').textContent = t(slug ? 'a_editForm' : src ? 'a_copyForm' : 'a_newForm');
+    const f = forms.find((x) => x.slug === slug) || { status: 'auto', codePrefix: '' };
+    $('feTitle').textContent = t(slug ? 'a_editForm' : 'a_newForm');
     $('fe-title').value = f.title || '';
     $('fe-subtitle').value = f.subtitle || '';
     $('fe-deadline').value = f.deadline || '';
@@ -486,8 +483,8 @@
     $('fe-certIntro').value = f.certIntro || 'تمنح مؤسسة الوائلي الفكرية هذه الشهادة إلى';
     $('fe-certBody').value = f.certBody || 'تقديراً لحضوركم ومشاركتكم الفاعلة في الندوة الموسومة\n«{العنوان}»';
     $('fe-certOccasion').value = f.certOccasion || '';
-    $('fe-certClosing').value = keep ? (f.certClosing || '') : 'مع خالص التقدير والاعتزاز، متمنين لكم دوام التوفيق والنجاح.';
-    $('fe-certSignerName').value = keep ? (f.certSignerName || '') : 'الدكتور وائل الطائي';
+    $('fe-certClosing').value = slug ? (f.certClosing || '') : 'مع خالص التقدير والاعتزاز، متمنين لكم دوام التوفيق والنجاح.';
+    $('fe-certSignerName').value = slug ? (f.certSignerName || '') : 'الدكتور وائل الطائي';
     $('fe-certSignerTitle').value = f.certSignerTitle || 'رئيس مؤسسة الوائلي الفكرية';
     $('fe-certPreview').hidden = !slug;
     if (slug) $('fe-certPreview').href = new URL('certificate?preview=' + encodeURIComponent(slug), new URL('./', location.href)).href;
@@ -497,7 +494,19 @@
     $('fe-title').focus();
   }
 
-  function closeEditor() { editing = null; copyFrom = null; renderForms(); }
+  // Duplicate: saved at once as a closed form with no dates, so it never shows as open by mistake.
+  async function duplicateForm(f, btn) {
+    btn.disabled = true;
+    try {
+      const copy = Object.assign({}, f, { slug: newSlug(), title: t('a_copyPrefix') + f.title, status: 'closed', deadline: '', startsAt: '' });
+      await call('forms.save', { form: copy, isNew: true });
+      await loadForms();
+      renderForms();
+      toast(t('a_copied'));
+    } catch (err) { toast(errMsg(err)); btn.disabled = false; }
+  }
+
+  function closeEditor() { editing = null; renderForms(); }
 
   // Link name for a new form, e.g. f-20261204-k3x
   function newSlug() {
@@ -524,7 +533,7 @@
       when: $('fe-when').value.trim(),
       where: $('fe-where').value.trim(),
       details: $('fe-details').value,
-      codePrefix: (forms.find((x) => x.slug === editing) || copyFrom || {}).codePrefix || 'REG',
+      codePrefix: (forms.find((x) => x.slug === editing) || {}).codePrefix || 'REG',
       capacity: $('fe-capacity').value.trim(),
       startsAt: $('fe-startsAt').value,
       mapUrl: $('fe-mapUrl').value.trim(),
@@ -543,7 +552,6 @@
       await call('forms.save', { form: form, isNew: isNew });
       await loadForms();
       editing = null;
-      copyFrom = null;
       renderForms();
       toast(t('a_saved'));
     } catch (err) {
@@ -1258,7 +1266,7 @@
     if (!$('tab-forms').hidden) renderForms();
     if (!$('tab-regs').hidden) renderRegs();
     $('camBtn').textContent = t(stream ? 'a_camStop' : 'a_camStart');
-    if ($('feTitle').textContent) $('feTitle').textContent = t(editing ? 'a_editForm' : copyFrom ? 'a_copyForm' : 'a_newForm');
+    if ($('feTitle').textContent) $('feTitle').textContent = t(editing ? 'a_editForm' : 'a_newForm');
   });
 
   (async function boot() {
