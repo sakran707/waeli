@@ -361,3 +361,12 @@ table.compact td, table.compact th { padding: 8px 10px; white-space: normal; }
   /* QR panel */
   .qrbox { text-align: center; }
 }
+
+/* Closed card: tap to be asked about opening registration */
+.alist li.tappable { cursor: pointer; }
+.ask { background: var(--green-tint); border-radius: 16px; padding: 14px; display: grid; gap: 10px; text-align: center; animation: pop .2s ease-out both; }
+.ask p { margin: 0; font-weight: 600; color: var(--ink); }
+.ask .row { display: grid; grid-auto-flow: row; grid-template-columns: 2fr 1fr; gap: 8px; }
+.btn.open-btn { background: var(--green); color: #fff; border-color: var(--green); }
+.btn.open-btn:hover { background: #127a42; }
+@media (prefers-reduced-motion: reduce) { .ask { animation: none; } }

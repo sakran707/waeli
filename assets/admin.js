@@ -89,6 +89,11 @@
       a_keySave: 'تغيير المفتاح',
       a_keyChanged: 'تم تغيير المفتاح',
       a_archive: 'الندوات المنتهية',
+      a_askOpen: 'التسجيل مغلق. هل تود فتح التسجيل على هذه الندوة؟',
+      a_askOpenPast: 'انتهى آخر موعد للتسجيل ({d}). هل تود فتح التسجيل رغم ذلك؟',
+      a_yesOpen: 'نعم، افتح التسجيل',
+      a_no: 'لا',
+      a_opened: 'تم فتح التسجيل',
       a_wa: 'واتساب',
       a_promoted: 'انتقل من الاحتياط إلى المقاعد المؤكدة:',
       a_tellWa: 'إبلاغ {name} بواتساب',
@@ -208,6 +213,11 @@
       a_keySave: 'Change key',
       a_keyChanged: 'Key changed',
       a_archive: 'Past events',
+      a_askOpen: 'Registration is closed. Open registration for this event?',
+      a_askOpenPast: 'The registration deadline ({d}) has passed. Open registration anyway?',
+      a_yesOpen: 'Yes, open registration',
+      a_no: 'No',
+      a_opened: 'Registration opened',
       a_wa: 'WhatsApp',
       a_promoted: 'Moved from reserve to a confirmed seat:',
       a_tellWa: 'Tell {name} on WhatsApp',
@@ -448,8 +458,41 @@
         mk('a_qr', () => openQR(f))
       );
       li.appendChild(row);
+      // Tapping a closed card (not one of its buttons) asks whether to open registration.
+      if (!f.open && !ended(f)) {
+        li.classList.add('tappable');
+        li.addEventListener('click', (e) => { if (!e.target.closest('button, a, .ask')) askOpen(f, li); });
+      }
       (ended(f) ? aul : ul).appendChild(li);
     });
+  }
+
+  function askOpen(f, li) {
+    if (li.querySelector('.ask')) return;
+    const past = !!f.deadline && f.deadline < App.nowBaghdad().slice(0, 10);
+    const box = document.createElement('div');
+    box.className = 'ask';
+    box.setAttribute('role', 'alertdialog');
+    const p = document.createElement('p');
+    p.textContent = past ? fill('a_askOpenPast', { d: f.deadline.split('-').reverse().join('/') }) : t('a_askOpen');
+    const row = document.createElement('div'); row.className = 'row';
+    const yes = document.createElement('button'); yes.type = 'button'; yes.className = 'btn sm open-btn'; yes.textContent = t('a_yesOpen');
+    const no = document.createElement('button'); no.type = 'button'; no.className = 'btn sm'; no.textContent = t('a_no');
+    no.addEventListener('click', () => box.remove());
+    yes.addEventListener('click', async () => {
+      yes.disabled = no.disabled = true;
+      try {
+        // 'open' stays open past the deadline; 'auto' follows it.
+        await call('forms.save', { form: Object.assign({}, f, { status: past ? 'open' : 'auto' }), isNew: false });
+        await loadForms();
+        renderForms();
+        toast(t('a_opened'));
+      } catch (err) { toast(errMsg(err)); yes.disabled = no.disabled = false; }
+    });
+    row.append(yes, no);
+    box.append(p, row);
+    li.insertBefore(box, li.firstChild);
+    yes.focus();
   }
 
   // A form whose event is over: started more than 12 hours ago, or (with no start time) past its deadline.
@@ -512,7 +555,7 @@
       title: $('fe-title').value.trim(),
       subtitle: $('fe-subtitle').value.trim(),
       deadline: $('fe-deadline').value,
-      status: segVal($('fe-status')) || 'auto',
+      status: segVal($('fe-status')) === 'closed' ? 'closed' : ((forms.find((x) => x.slug === editing) || {}).status === 'open' ? 'open' : 'auto'),
       when: $('fe-when').value.trim(),
       where: $('fe-where').value.trim(),
       details: $('fe-details').value,
