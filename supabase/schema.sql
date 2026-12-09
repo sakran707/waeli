@@ -67,6 +67,9 @@ alter table public.forms add column if not exists cert_signer_title text not nul
 -- Event start (for the date card and countdown) and map link (added later).
 alter table public.forms add column if not exists starts_at timestamptz;
 alter table public.forms add column if not exists map_url text not null default '';
+-- Postponement: flag plus the original start, shown on the public pages (added later).
+alter table public.forms add column if not exists postponed boolean not null default false;
+alter table public.forms add column if not exists postponed_from timestamptz;
 -- Secret per registration, printed as a QR on the certificate to prove it is genuine.
 alter table public.registrations add column if not exists verify_token uuid not null default gen_random_uuid();
 create unique index if not exists registrations_verify_token on public.registrations (verify_token);
@@ -139,7 +142,9 @@ declare
     'when', f.when_text, 'where', f.where_text, 'details', f.details,
     'open', private.is_open(f), 'full', f.capacity > 0 and n >= f.capacity,
     'startsAt', coalesce(to_char(f.starts_at at time zone 'Asia/Baghdad', 'YYYY-MM-DD"T"HH24:MI') || '+03:00', ''),
-    'mapUrl', f.map_url);
+    'mapUrl', f.map_url,
+    'postponed', f.postponed,
+    'postponedFrom', coalesce(to_char(f.postponed_from at time zone 'Asia/Baghdad', 'YYYY-MM-DD"T"HH24:MI') || '+03:00', ''));
 begin
   if admin then
     j := j || jsonb_build_object(
@@ -369,7 +374,12 @@ begin
           else starts_at end,
         map_url = case when ff ? 'mapUrl' then
           case when btrim(coalesce(ff->>'mapUrl', '')) ~* '^https://\S+$' then left(btrim(ff->>'mapUrl'), 500) else '' end
-          else map_url end
+          else map_url end,
+        postponed = case when ff ? 'postponed' then (ff->>'postponed') = 'true' else postponed end,
+        postponed_from = case when ff ? 'postponedFrom' then
+          case when btrim(coalesce(ff->>'postponedFrom', '')) ~ '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}'
+            then (left(btrim(ff->>'postponedFrom'), 16) || ':00')::timestamp at time zone 'Asia/Baghdad' else null end
+          else postponed_from end
       where slug = v_slug and deleted_at is null;
       if not found then return jsonb_build_object('ok', false, 'error', 'no_form'); end if;
     end if;

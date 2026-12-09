@@ -16,9 +16,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;600;700&family=Readex+Pro:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="assets/styles.css?v=39">
-<script src="config.js?v=39"></script>
-<script src="assets/common.js?v=39"></script>
+<link rel="stylesheet" href="assets/styles.css?v=41">
+<script src="config.js?v=41"></script>
+<script src="assets/common.js?v=41"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
@@ -46,6 +46,7 @@
       <p class="muted" id="loading" data-i18n="loading">جاري التحميل…</p>
 
       <section class="event-card" id="eventCard" hidden>
+        <p class="ev-post" id="evPost" role="status" hidden><b id="evPostT"></b><span id="evPostWas" hidden></span></p>
         <div class="cd" id="cd" hidden>
           <p class="cd-title" id="cdTitle"></p>
           <div class="cd-boxes" id="cdBoxes">
@@ -299,7 +300,15 @@
     const map = /^https:\/\//.test(form.mapUrl || '') ? form.mapUrl : '';
     $('evMap').hidden = !map;
     if (map) $('evMap').href = map;
-    $('eventCard').hidden = !parts && !form.where;
+    // Postponed: a clear note on top; the old date is shown for reference.
+    $('evPost').hidden = !form.postponed;
+    if (form.postponed) {
+      $('evPostT').textContent = App.t(parts ? 'postNew' : 'postTba');
+      const was = App.eventParts(form.postponedFrom);
+      $('evPostWas').hidden = !was;
+      if (was) $('evPostWas').textContent = App.t('postWas').replace('{d}', was.day + ' ' + was.date + (App.lang === 'en' ? ', ' : '، ') + was.time);
+    }
+    $('eventCard').hidden = !parts && !form.where && !form.postponed;
     tick();
     clearInterval(cdTimer);
     if (parts) cdTimer = setInterval(tick, 1000);

@@ -89,6 +89,26 @@
       a_keySave: 'تغيير المفتاح',
       a_keyChanged: 'تم تغيير المفتاح',
       a_archive: 'الندوات المنتهية',
+      a_tLeft: 'باقي {d}',
+      a_tLive: 'منعقدة الآن منذ {d}',
+      a_tEnded: 'انتهت منذ {d}',
+      a_tTba: 'مؤجلة إلى موعد يُعلن لاحقاً',
+      a_tSoon: 'تبدأ الآن',
+      a_postpone: 'تأجيل',
+      a_postTitle: 'تأجيل الندوة',
+      a_newDate: 'الموعد الجديد',
+      a_newWhen: 'الوقت كما يظهر على البطاقة',
+      a_postToNew: 'تأجيل إلى الموعد الجديد',
+      a_postTba: 'تأجيل إلى موعد يُعلن لاحقاً',
+      a_unpost: 'إلغاء التأجيل',
+      a_back: 'رجوع',
+      a_postponedOk: 'تم التأجيل. أبلغ المسجّلين بزر واتساب من قائمة المسجّلين.',
+      a_unpostOk: 'أُلغي التأجيل',
+      a_postHint: 'نص الإعلان لا يتغيّر تلقائياً؛ إذا ذُكر فيه الموعد القديم فعدّله من «تعديل».',
+      e_need_date: 'اختر الموعد الجديد.',
+      wa_post: 'نود إعلامكم بتأجيل «{title}».',
+      wa_postNew: 'الموعد الجديد: {v}',
+      wa_postTba: 'سيُعلن عن الموعد الجديد لاحقاً.',
       a_askOpen: 'التسجيل مغلق. هل تود فتح التسجيل على هذه الندوة؟',
       a_askOpenPast: 'انتهى آخر موعد للتسجيل ({d}). هل تود فتح التسجيل رغم ذلك؟',
       a_yesOpen: 'نعم، افتح التسجيل',
@@ -216,6 +236,26 @@
       a_keySave: 'Change key',
       a_keyChanged: 'Key changed',
       a_archive: 'Past events',
+      a_tLeft: '{d} to go',
+      a_tLive: 'On now, for {d}',
+      a_tEnded: 'Ended {d} ago',
+      a_tTba: 'Postponed, date to be announced',
+      a_tSoon: 'Starting now',
+      a_postpone: 'Postpone',
+      a_postTitle: 'Postpone the event',
+      a_newDate: 'New date',
+      a_newWhen: 'Time as shown on the card',
+      a_postToNew: 'Postpone to the new date',
+      a_postTba: 'Postpone, date to be announced',
+      a_unpost: 'Cancel postponement',
+      a_back: 'Back',
+      a_postponedOk: 'Postponed. Tell registrants with the WhatsApp button in Registrations.',
+      a_unpostOk: 'Postponement cancelled',
+      a_postHint: 'The announcement text does not change by itself; if it mentions the old date, fix it in Edit.',
+      e_need_date: 'Choose the new date.',
+      wa_post: 'We would like to let you know that “{title}” has been postponed.',
+      wa_postNew: 'New date: {v}',
+      wa_postTba: 'The new date will be announced later.',
       a_askOpen: 'Registration is closed. Open registration for this event?',
       a_askOpenPast: 'The registration deadline ({d}) has passed. Open registration anyway?',
       a_yesOpen: 'Yes, open registration',
@@ -454,6 +494,8 @@
       if (f.subtitle) { const s = document.createElement('p'); s.className = 'sub'; s.textContent = f.subtitle; li.appendChild(s); }
       const meta = document.createElement('div'); meta.className = 'meta';
       meta.appendChild(App.statusLine(f));
+      const tc = timeChip(f);
+      if (tc) meta.appendChild(tc);
       li.appendChild(meta);
       li.appendChild(statTiles(f, true));
       const row = document.createElement('div'); row.className = 'row';
@@ -463,6 +505,7 @@
         mk('a_regsBtn', () => { regsSlug = f.slug; ss.set('admin-form', f.slug); location.hash = 'regs'; }),
         mk('a_qr', () => openQR(f))
       );
+      if (!ended(f)) row.append(mk('a_postpone', () => askPostpone(f, li), 'post-btn'));
       li.appendChild(row);
       // Tapping a card (not one of its buttons) asks whether to open or stop registration.
       if (!ended(f)) {
@@ -471,6 +514,99 @@
       }
       (ended(f) ? aul : ul).appendChild(li);
     });
+  }
+
+  // ---- How long until / since the event ----
+  const LIVE_MS = 3 * 3600 * 1000; // treated as running for 3 hours after the start
+  function dur(ms) {
+    const m = Math.max(1, Math.floor(ms / 60000)), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60), mi = m % 60;
+    const en = App.lang === 'en';
+    const ar = (n, one, two, few, many) => (n === 1 ? one : n === 2 ? two : n + ' ' + (n <= 10 ? few : many));
+    const D = (n) => (en ? n + (n === 1 ? ' day' : ' days') : ar(n, 'يوم', 'يومين', 'أيام', 'يوماً'));
+    const H = (n) => (en ? n + (n === 1 ? ' hour' : ' hours') : ar(n, 'ساعة', 'ساعتين', 'ساعات', 'ساعة'));
+    const M = (n) => (en ? n + (n === 1 ? ' minute' : ' minutes') : ar(n, 'دقيقة', 'دقيقتين', 'دقائق', 'دقيقة'));
+    const and = en ? ' and ' : ' و';
+    if (d) return D(d) + (h ? and + H(h) : '');
+    if (h) return H(h) + (mi ? and + M(mi) : '');
+    return M(mi);
+  }
+  function timeInfo(f) {
+    const at = Date.parse(f.startsAt);
+    if (isNaN(at)) return f.postponed ? { cls: 'tba', text: t('a_tTba') } : null;
+    const ms = at - Date.now();
+    if (ms > 60000) return { cls: 'before', text: fill('a_tLeft', { d: dur(ms) }) };
+    if (ms > 0) return { cls: 'live', text: t('a_tSoon') };
+    if (-ms < LIVE_MS) return { cls: 'live', text: fill('a_tLive', { d: dur(-ms) }) };
+    return { cls: 'after', text: fill('a_tEnded', { d: dur(-ms - LIVE_MS) }) };
+  }
+  function timeChip(f) {
+    const i = timeInfo(f);
+    if (!i) return null;
+    const el = document.createElement('span');
+    el.className = 'tchip ' + i.cls;
+    el.dataset.slug = f.slug;
+    el.textContent = i.text;
+    return el;
+  }
+  // Keep the chips current while the list is on screen.
+  setInterval(() => {
+    if (document.hidden || $('tab-forms').hidden) return;
+    document.querySelectorAll('.tchip').forEach((el) => {
+      const f = forms.find((x) => x.slug === el.dataset.slug);
+      const i = f && timeInfo(f);
+      if (i) { el.className = 'tchip ' + i.cls; el.textContent = i.text; }
+    });
+  }, 30000);
+
+  // ---- Postpone ----
+  const fmtWhen = (iso) => { const p = App.eventParts(iso); return p ? p.day + ' ' + p.date + (App.lang === 'en' ? ', ' : '، ') + p.time : ''; };
+  function askPostpone(f, li) {
+    const open = li.querySelector('.ask');
+    if (open) open.remove();
+    const box = document.createElement('div');
+    box.className = 'ask postpone';
+    const h = document.createElement('p'); h.textContent = t('a_postTitle');
+    const mkField = (id, label, input) => {
+      const w = document.createElement('div'); w.className = 'field';
+      const l = document.createElement('label'); l.htmlFor = id; l.textContent = t(label);
+      input.id = id; w.append(l, input); return w;
+    };
+    const dt = document.createElement('input'); dt.type = 'datetime-local'; dt.className = 'ltr';
+    dt.value = (f.startsAt || '').slice(0, 16);
+    const wh = document.createElement('input'); wh.maxLength = 300; wh.value = f.when || '';
+    // Suggest the card time from the new date; the admin can still edit it.
+    dt.addEventListener('change', () => { const v = fmtWhen(dt.value); if (v) wh.value = v; });
+    const err = document.createElement('p'); err.className = 'notice err'; err.hidden = true;
+    const hint = document.createElement('p'); hint.className = 'hint'; hint.textContent = t('a_postHint');
+    const btns = document.createElement('div'); btns.className = 'post-actions';
+    const b = (label, cls, fn) => { const x = document.createElement('button'); x.type = 'button'; x.className = 'btn sm ' + cls; x.textContent = t(label); x.addEventListener('click', fn); return x; };
+    const save = async (patch, msg, btn) => {
+      err.hidden = true;
+      box.querySelectorAll('button').forEach((x) => { x.disabled = true; });
+      try {
+        await call('forms.save', { form: Object.assign({}, f, patch), isNew: false });
+        await loadForms();
+        renderForms();
+        toast(t(msg));
+      } catch (e) { showErr(err, e); box.querySelectorAll('button').forEach((x) => { x.disabled = false; }); }
+    };
+    // Keep the very first date when an event is postponed more than once.
+    const from = f.postponed ? (f.postponedFrom || '') : (f.startsAt || '');
+    btns.append(
+      b('a_postToNew', 'post-go', (e) => {
+        if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(dt.value)) { showErr(err, t('e_need_date')); dt.focus(); return; }
+        // A deadline that ran up to the old event day moves to the new event day.
+        const oldDay = (f.startsAt || '').slice(0, 10), newDay = dt.value.slice(0, 10);
+        const deadline = f.deadline && oldDay && f.deadline >= oldDay && f.deadline < newDay ? newDay : f.deadline;
+        save({ startsAt: dt.value, when: wh.value.trim(), deadline: deadline, postponed: true, postponedFrom: from }, 'a_postponedOk');
+      }),
+      b('a_postTba', 'post-tba', () => save({ startsAt: '', when: '', postponed: true, postponedFrom: from }, 'a_postponedOk')),
+      ...(f.postponed ? [b('a_unpost', '', () => save({ postponed: false, postponedFrom: '' }, 'a_unpostOk'))] : []),
+      b('a_back', '', () => box.remove())
+    );
+    box.append(h, mkField('pp-date-' + f.slug, 'a_newDate', dt), mkField('pp-when-' + f.slug, 'a_newWhen', wh), hint, err, btns);
+    li.insertBefore(box, li.firstChild);
+    dt.focus();
   }
 
   function askToggle(f, li) {
@@ -662,6 +798,12 @@
     const lines = [fill('wa_hi', { name: r.name }), ''];
     if (kind === 'cert') {
       lines.push(fill('wa_thanks', { title: title }), fill('wa_cert', {}), siteUrl('certificate?code=' + encodeURIComponent(r.code)));
+    } else if (kind === 'postpone') {
+      lines.push(fill('wa_post', { title: title }));
+      const ev = f && App.eventParts(f.startsAt);
+      lines.push(ev ? fill('wa_postNew', { v: ev.day + ' ' + ev.date + '، ' + ev.time }) : t('wa_postTba'));
+      if (ev && f.where) lines.push(fill('wa_where', { v: oneLine(f.where) }));
+      lines.push(fill('wa_code', { v: r.code }));
     } else {
       lines.push(fill(kind === 'promo' ? 'wa_promo' : 'wa_remind', { title: title }));
       const ev = f && App.eventParts(f.startsAt);
@@ -682,7 +824,7 @@
     a.className = 'btn sm wa';
     a.target = '_blank';
     a.rel = 'noopener';
-    a.href = 'https://wa.me/' + n + '?text=' + encodeURIComponent(waText(r, f, kind || (r.checkedIn ? 'cert' : 'remind')));
+    a.href = 'https://wa.me/' + n + '?text=' + encodeURIComponent(waText(r, f, kind || (r.checkedIn ? 'cert' : f && f.postponed ? 'postpone' : 'remind')));
     a.textContent = label || t('a_wa');
     return a;
   }

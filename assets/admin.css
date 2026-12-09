@@ -373,3 +373,28 @@ table.compact td, table.compact th { padding: 8px 10px; white-space: normal; }
 .ask.stop { background: var(--red-tint); }
 .btn.stop-btn { background: var(--red); color: #fff; border-color: var(--red); }
 .btn.stop-btn:hover { background: #a8271f; }
+
+/* Time to / since the event */
+.tchip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; font-size: .85rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tchip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.tchip.before { background: var(--blue-tint); color: var(--blue); }
+.tchip.live { background: var(--green); color: #fff; }
+.tchip.live::before { background: #fff; animation: blink 1.6s ease-in-out infinite; }
+.tchip.after { background: var(--bg); color: var(--muted); border: 1px solid var(--line); }
+.tchip.tba { background: var(--amber-tint); color: var(--amber); }
+
+/* Postpone */
+.btn.post-btn { color: var(--amber); border-color: color-mix(in srgb, var(--amber) 40%, var(--line)); }
+.btn.post-btn:hover { background: var(--amber-tint); }
+.ask.postpone { background: var(--amber-tint); text-align: start; }
+.ask.postpone > p:first-child { text-align: center; font-size: 1.02rem; }
+.ask.postpone .field { gap: 6px; }
+.ask.postpone input { background: var(--surface); }
+.ask.postpone .hint { margin: 0; text-align: center; }
+.post-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.post-actions .post-go { grid-column: 1 / -1; background: var(--amber); color: #fff; border-color: var(--amber); }
+.post-actions .post-go:hover { background: #955a00; }
+.post-actions .post-tba { grid-column: 1 / -1; }
+.post-actions .btn { min-height: 44px; }
+@media (prefers-reduced-motion: reduce) { .tchip.live::before { animation: none; } }
+.post-actions > :last-child:nth-child(3) { grid-column: 1 / -1; }

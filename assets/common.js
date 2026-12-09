@@ -79,6 +79,10 @@
       cdTitle: 'تبدأ الندوة بعد',
       cdLive: 'الندوة جارية الآن',
       cdDone: 'انتهت الندوة',
+      postponed: 'مؤجلة',
+      postNew: 'تأجّلت الندوة إلى الموعد الجديد أدناه.',
+      postTba: 'تأجّلت الندوة إلى موعد يُعلن لاحقاً.',
+      postWas: 'كانت مقرّرة في {d}.',
       cdDays: 'يوم', cdHours: 'ساعة', cdMinutes: 'دقيقة', cdSeconds: 'ثانية',
       openMap: 'فتح الخريطة',
       today: 'اليوم',
@@ -174,6 +178,10 @@
       cdTitle: 'The seminar starts in',
       cdLive: 'The seminar is on now',
       cdDone: 'The seminar has ended',
+      postponed: 'Postponed',
+      postNew: 'The seminar has been postponed to the new date below.',
+      postTba: 'The seminar has been postponed to a date to be announced.',
+      postWas: 'It was planned for {d}.',
       cdDays: 'days', cdHours: 'hours', cdMinutes: 'minutes', cdSeconds: 'seconds',
       openMap: 'Open map',
       today: 'Today',
@@ -401,6 +409,9 @@
         const clean = { slug: f.slug, title: String(f.title).trim(), subtitle: f.subtitle || '', deadline: f.deadline || '', status: ['open', 'closed', 'auto'].includes(f.status) ? f.status : 'auto', when: f.when || '', where: f.where || '', details: f.details || '', codePrefix: (String(f.codePrefix || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12)) || 'REG', capacity: Math.max(0, parseInt(f.capacity, 10) || 0),
           certOpen: !!f.certOpen, certTitle: f.certTitle, certIntro: f.certIntro, certBody: f.certBody, certSignerName: f.certSignerName || '', certSignerTitle: f.certSignerTitle, certOccasion: f.certOccasion || '', certClosing: f.certClosing || '',
           startsAt: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(f.startsAt || '') ? f.startsAt.slice(0, 16) + '+03:00' : '', mapUrl: /^https:\/\//.test(f.mapUrl || '') ? f.mapUrl : '' };
+        const prev = i > -1 ? raw[i] : {};
+        clean.postponed = 'postponed' in f ? f.postponed === true : !!prev.postponed;
+        clean.postponedFrom = 'postponedFrom' in f ? (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(f.postponedFrom || '') ? f.postponedFrom.slice(0, 16) + '+03:00' : '') : (prev.postponedFrom || '');
         Object.keys(clean).forEach((k) => { if (clean[k] === undefined) delete clean[k]; });
         if (i > -1) raw[i] = clean; else raw.push(clean);
         jset('demo-forms', raw);
@@ -555,6 +566,12 @@
     chip.className = 'pill ' + (form.open ? 'is-open' : 'is-closed');
     chip.textContent = t(form.open ? 'open' : 'closed');
     wrap.appendChild(chip);
+    if (form.postponed) {
+      const pp = document.createElement('span');
+      pp.className = 'pill is-postponed';
+      pp.textContent = t('postponed');
+      wrap.appendChild(pp);
+    }
     if (form.deadline) {
       const d = document.createElement('span');
       d.className = 'deadline';
