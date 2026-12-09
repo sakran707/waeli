@@ -8,10 +8,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;600;700&family=Readex+Pro:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="assets/styles.css?v=41">
-<link rel="stylesheet" href="assets/admin.css?v=41">
-<script src="config.js?v=41"></script>
-<script src="assets/common.js?v=41"></script>
+<link rel="stylesheet" href="assets/styles.css?v=42">
+<link rel="stylesheet" href="assets/admin.css?v=42">
+<script src="config.js?v=42"></script>
+<script src="assets/common.js?v=42"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body class="admin">
@@ -51,6 +51,11 @@
 
       <!-- App -->
       <div id="appView" hidden class="stack">
+        <section class="welcome" aria-labelledby="welcomeT">
+          <img src="assets/logo.jpg" alt="" class="welcome-logo" width="56" height="56">
+          <h2 id="welcomeT" data-i18n="a_welcome">أهلاً وسهلاً، دكتور وائل</h2>
+          <p data-i18n="a_welcomeNote">هذه لوحة الإدارة الخاصة بحضرتكم، والاطلاع عليها والتعديل فيها متاحان لحضرتكم فقط.</p>
+        </section>
         <nav class="tabs no-print" aria-label="Sections" id="tabs">
           <a href="#forms" data-tab="forms" data-i18n="a_tabForms">النماذج</a>
           <a href="#regs" data-tab="regs" data-i18n="a_tabRegs">المسجّلين</a>
@@ -321,6 +326,6 @@
 </main>
 
 <footer class="site-footer gutter no-print" id="siteFooter"></footer>
-<script src="assets/admin.js?v=41"></script>
+<script src="assets/admin.js?v=42"></script>
 </body>
 </html>
