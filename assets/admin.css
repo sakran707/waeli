@@ -370,3 +370,6 @@ table.compact td, table.compact th { padding: 8px 10px; white-space: normal; }
 .btn.open-btn { background: var(--green); color: #fff; border-color: var(--green); }
 .btn.open-btn:hover { background: #127a42; }
 @media (prefers-reduced-motion: reduce) { .ask { animation: none; } }
+.ask.stop { background: var(--red-tint); }
+.btn.stop-btn { background: var(--red); color: #fff; border-color: var(--red); }
+.btn.stop-btn:hover { background: #a8271f; }

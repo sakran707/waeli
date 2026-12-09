@@ -94,6 +94,9 @@
       a_yesOpen: 'نعم، افتح التسجيل',
       a_no: 'لا',
       a_opened: 'تم فتح التسجيل',
+      a_askClose: 'التسجيل مفتوح. هل تود إيقاف التسجيل على هذه الندوة؟',
+      a_yesClose: 'نعم، أوقف التسجيل',
+      a_closedNow: 'تم إيقاف التسجيل',
       a_wa: 'واتساب',
       a_promoted: 'انتقل من الاحتياط إلى المقاعد المؤكدة:',
       a_tellWa: 'إبلاغ {name} بواتساب',
@@ -218,6 +221,9 @@
       a_yesOpen: 'Yes, open registration',
       a_no: 'No',
       a_opened: 'Registration opened',
+      a_askClose: 'Registration is open. Stop registration for this event?',
+      a_yesClose: 'Yes, stop registration',
+      a_closedNow: 'Registration stopped',
       a_wa: 'WhatsApp',
       a_promoted: 'Moved from reserve to a confirmed seat:',
       a_tellWa: 'Tell {name} on WhatsApp',
@@ -458,35 +464,37 @@
         mk('a_qr', () => openQR(f))
       );
       li.appendChild(row);
-      // Tapping a closed card (not one of its buttons) asks whether to open registration.
-      if (!f.open && !ended(f)) {
+      // Tapping a card (not one of its buttons) asks whether to open or stop registration.
+      if (!ended(f)) {
         li.classList.add('tappable');
-        li.addEventListener('click', (e) => { if (!e.target.closest('button, a, .ask')) askOpen(f, li); });
+        li.addEventListener('click', (e) => { if (!e.target.closest('button, a, .ask')) askToggle(f, li); });
       }
       (ended(f) ? aul : ul).appendChild(li);
     });
   }
 
-  function askOpen(f, li) {
+  function askToggle(f, li) {
     if (li.querySelector('.ask')) return;
+    const opening = !f.open;
     const past = !!f.deadline && f.deadline < App.nowBaghdad().slice(0, 10);
     const box = document.createElement('div');
-    box.className = 'ask';
+    box.className = 'ask' + (opening ? '' : ' stop');
     box.setAttribute('role', 'alertdialog');
     const p = document.createElement('p');
-    p.textContent = past ? fill('a_askOpenPast', { d: f.deadline.split('-').reverse().join('/') }) : t('a_askOpen');
+    p.textContent = !opening ? t('a_askClose') : past ? fill('a_askOpenPast', { d: f.deadline.split('-').reverse().join('/') }) : t('a_askOpen');
     const row = document.createElement('div'); row.className = 'row';
-    const yes = document.createElement('button'); yes.type = 'button'; yes.className = 'btn sm open-btn'; yes.textContent = t('a_yesOpen');
+    const yes = document.createElement('button'); yes.type = 'button'; yes.className = 'btn sm ' + (opening ? 'open-btn' : 'stop-btn'); yes.textContent = t(opening ? 'a_yesOpen' : 'a_yesClose');
     const no = document.createElement('button'); no.type = 'button'; no.className = 'btn sm'; no.textContent = t('a_no');
     no.addEventListener('click', () => box.remove());
     yes.addEventListener('click', async () => {
       yes.disabled = no.disabled = true;
       try {
         // 'open' stays open past the deadline; 'auto' follows it.
-        await call('forms.save', { form: Object.assign({}, f, { status: past ? 'open' : 'auto' }), isNew: false });
+        const status = opening ? (past ? 'open' : 'auto') : 'closed';
+        await call('forms.save', { form: Object.assign({}, f, { status: status }), isNew: false });
         await loadForms();
         renderForms();
-        toast(t('a_opened'));
+        toast(t(opening ? 'a_opened' : 'a_closedNow'));
       } catch (err) { toast(errMsg(err)); yes.disabled = no.disabled = false; }
     });
     row.append(yes, no);
