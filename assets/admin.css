@@ -411,3 +411,26 @@ table.compact td, table.compact th { padding: 8px 10px; white-space: normal; }
 
 .view-seg { max-width: 260px; }
 @media screen and (max-width: 640px) { .view-seg { max-width: none; } }
+
+/* WhatsApp to everyone */
+.wa-panel { display: grid; gap: 14px; }
+.wa-who { margin: 0; }
+.wa-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+.wa-card { display: grid; gap: 12px; align-content: start; background: var(--surface); border: 1px solid var(--line); border-top: 6px solid var(--green); border-radius: 20px; padding: 18px 16px; }
+.wa-card .h3, .wa-card p { margin: 0; }
+.wa-card .muted { font-size: .9rem; line-height: 1.8; }
+.wa-prog { display: grid; gap: 6px; font-size: .85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.wa-name { font-family: var(--display); font-weight: 600; font-size: 1.2rem; text-align: center; margin: 6px 0 0 !important; }
+.wa-phone { text-align: center; color: var(--muted); direction: ltr; font-variant-numeric: tabular-nums; }
+#waStep { display: grid; gap: 10px; }
+#waStep[hidden], .wa-done[hidden] { display: none; }
+.btn.wa-send { background: var(--green); color: #fff; border-color: var(--green); min-height: 52px; font-size: 1.05rem; font-weight: 600; justify-content: center; }
+.btn.wa-send:hover { filter: brightness(1.08); }
+.btn.wa-send:active { transform: scale(.98); }
+.wa-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.wa-done { background: var(--ok-tint); color: var(--ok); border-radius: 14px; padding: 14px; text-align: center; font-weight: 600; }
+.wa-done p { margin: 0; }
+.wa-steps { margin: 0; padding-inline-start: 1.3em; display: grid; gap: 6px; font-size: .92rem; line-height: 1.8; }
+.wa-warn { background: var(--amber-tint, #fff4dc); color: #7a5300; border-radius: 12px; padding: 10px 12px; font-size: .88rem; line-height: 1.8; }
+.wa-card > .btn { width: 100%; justify-content: center; }
+@media (prefers-reduced-motion: reduce) { .btn.wa-send:active { transform: none; } }

@@ -57,6 +57,33 @@
       a_absent: 'لم يحضر',
       a_all: 'الكل',
       a_viewTable: 'جدول',
+      a_waAll: 'واتساب للكل',
+      a_kRemind: 'تذكير',
+      a_kPost: 'تأجيل',
+      a_kCert: 'شهادة',
+      a_whoRemind: 'تذكير بالموعد إلى {n} من المؤكَّدة مقاعدهم ولم يحضروا بعد.',
+      a_whoPost: 'إشعار بالتأجيل إلى {n} من المؤكَّدة مقاعدهم.',
+      a_whoCert: 'رابط الشهادة إلى {n} ممّن حضروا.',
+      a_whoBad: '({n} بدون رقم صالح للواتساب)',
+      a_w1: 'إرسال واحداً واحداً',
+      a_w1Hint: 'الرسالة جاهزة باسم كل شخص. اضغط «إرسال»، ثم أرسلها من واتساب وارجع هنا؛ سيظهر الشخص التالي.',
+      a_pos: '{i} من {n}',
+      a_sendTo: 'إرسال إلى {name}',
+      a_sentTag: 'أُرسلت سابقاً',
+      a_prev: 'السابق',
+      a_skip: 'تخطّي',
+      a_restart: 'البدء من جديد',
+      a_allSent: 'تم الإرسال إلى الجميع ({n}).',
+      a_noneToSend: 'لا يوجد أحد لهذه الرسالة.',
+      a_w2: 'قائمة بث',
+      a_w2s1: 'نزّل ملف جهات الاتصال وافتحه في الموبايل لحفظ الأرقام.',
+      a_w2s2: 'في واتساب: المحادثات ← قوائم البث ← قائمة جديدة، واختر المسجّلين.',
+      a_w2s3: 'انسخ نص الرسالة من هنا وأرسله مرة واحدة إلى القائمة.',
+      a_w2Warn: 'تصل رسالة البث فقط لمن حفظ رقمك عنده، وتكون بدون اسم الشخص ورمز بطاقته.',
+      a_vcf: 'تنزيل جهات الاتصال ({n})',
+      a_copyMsg: 'نسخ نص الرسالة',
+      wa_hiAll: 'السلام عليكم،',
+      a_copyFail: 'تعذّر النسخ من هذا المتصفح.',
       a_viewCards: 'بطاقات',
       a_addReg: 'إضافة شخص',
       a_addRegTitle: 'إضافة شخص يدوياً',
@@ -218,6 +245,33 @@
       a_absent: 'Not attended',
       a_all: 'All',
       a_viewTable: 'Table',
+      a_waAll: 'WhatsApp everyone',
+      a_kRemind: 'Reminder',
+      a_kPost: 'Postponed',
+      a_kCert: 'Certificate',
+      a_whoRemind: 'A reminder to {n} people with a confirmed seat who have not checked in yet.',
+      a_whoPost: 'A postponement notice to {n} people with a confirmed seat.',
+      a_whoCert: 'The certificate link to {n} people who attended.',
+      a_whoBad: '({n} without a valid WhatsApp number)',
+      a_w1: 'Send one by one',
+      a_w1Hint: 'Each message is ready with the person’s name. Tap “Send”, send it in WhatsApp, then come back here for the next person.',
+      a_pos: '{i} of {n}',
+      a_sendTo: 'Send to {name}',
+      a_sentTag: 'Sent before',
+      a_prev: 'Previous',
+      a_skip: 'Skip',
+      a_restart: 'Start over',
+      a_allSent: 'Sent to everyone ({n}).',
+      a_noneToSend: 'Nobody to send this message to.',
+      a_w2: 'Broadcast list',
+      a_w2s1: 'Download the contacts file and open it on your phone to save the numbers.',
+      a_w2s2: 'In WhatsApp: Chats → Broadcast lists → New list, and pick the registrants.',
+      a_w2s3: 'Copy the message text from here and send it once to the list.',
+      a_w2Warn: 'A broadcast only reaches people who have saved your number, and it has no name or card code.',
+      a_vcf: 'Download contacts ({n})',
+      a_copyMsg: 'Copy message text',
+      wa_hiAll: 'Hello,',
+      a_copyFail: 'Copying did not work in this browser.',
       a_viewCards: 'Cards',
       a_addReg: 'Add person',
       a_addRegTitle: 'Add a person manually',
@@ -907,15 +961,16 @@
   // kind: 'remind' before the event, 'cert' after attending, 'promo' when a reserve gets a seat.
   function waText(r, f, kind) {
     const title = oneLine(f ? f.title : '');
-    const lines = [fill('wa_hi', { name: r.name }), ''];
+    // r null: one text for everyone (broadcast list), without name or card code.
+    const lines = [r ? fill('wa_hi', { name: r.name }) : t('wa_hiAll'), ''];
     if (kind === 'cert') {
-      lines.push(fill('wa_thanks', { title: title }), fill('wa_cert', {}), siteUrl('certificate?code=' + encodeURIComponent(r.code)));
+      lines.push(fill('wa_thanks', { title: title }), fill('wa_cert', {}), siteUrl(r ? 'certificate?code=' + encodeURIComponent(r.code) : 'certificate'));
     } else if (kind === 'postpone') {
       lines.push(fill('wa_post', { title: title }));
       const ev = f && App.eventParts(f.startsAt);
       lines.push(ev ? fill('wa_postNew', { v: ev.day + ' ' + ev.date + '، ' + ev.time }) : t('wa_postTba'));
       if (ev && f.where) lines.push(fill('wa_where', { v: oneLine(f.where) }));
-      lines.push(fill('wa_code', { v: r.code }));
+      if (r) lines.push(fill('wa_code', { v: r.code }));
     } else {
       lines.push(fill(kind === 'promo' ? 'wa_promo' : 'wa_remind', { title: title }));
       const ev = f && App.eventParts(f.startsAt);
@@ -923,7 +978,7 @@
       else if (f && f.when) lines.push(fill('wa_when', { v: oneLine(f.when) }));
       if (f && f.where) lines.push(fill('wa_where', { v: oneLine(f.where) }));
       if (f && f.mapUrl) lines.push(fill('wa_map', { v: f.mapUrl }));
-      lines.push(fill('wa_code', { v: r.code }));
+      if (r) lines.push(fill('wa_code', { v: r.code }));
     }
     lines.push('', App.orgName());
     return lines.join('\n');
@@ -964,6 +1019,7 @@
     $('regsFilter').querySelector('[data-v="reserve"]').hidden = !hasCap;
     setSeg($('regsFilter'), filter);
     setSeg($('regsView'), regsView);
+    if (!$('waPanel').hidden) { if (waFor !== regsSlug) $('waPanel').hidden = true; else renderWa(); }
     $('regsWrap').classList.toggle('cards', regsView === 'cards');
 
     // Columns: number, [seat], name, workplace, phone, code, attendance, actions
@@ -1180,6 +1236,102 @@
     if (!p.hidden) p.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
   $('sumClose').addEventListener('click', () => { $('sumPanel').hidden = true; });
+
+  // ---------- WhatsApp to everyone: one by one, or a contacts file for a broadcast list ----------
+  let waKind = '', waIdx = 0, waFor = '';
+  const waForm = () => forms.find((x) => x.slug === regsSlug);
+  const waSentKey = () => 'wa-sent-' + regsSlug + '-' + waKind;
+  const waSent = () => { try { return new Set(JSON.parse(App.store.get(waSentKey()) || '[]')); } catch (e) { return new Set(); } };
+  function waAudience() {
+    const seated = regs.filter((r) => !r.reserve || r.checkedIn);
+    if (waKind === 'cert') return regs.filter((r) => r.checkedIn);
+    if (waKind === 'postpone') return seated;
+    return seated.filter((r) => !r.checkedIn);
+  }
+  function waDefaultKind() {
+    const f = waForm();
+    if (regs.some((r) => r.checkedIn)) return 'cert';
+    return f && f.postponed ? 'postpone' : 'remind';
+  }
+  function renderWa() {
+    const f = waForm();
+    $('waKind').querySelector('[data-v="postpone"]').hidden = !(f && f.postponed);
+    if (waKind === 'postpone' && !(f && f.postponed)) waKind = 'remind';
+    setSeg($('waKind'), waKind);
+    const all = waAudience();
+    const list = all.filter((r) => waNumber(r.phone));
+    const bad = all.length - list.length;
+    $('waWho').textContent = fill({ remind: 'a_whoRemind', postpone: 'a_whoPost', cert: 'a_whoCert' }[waKind], { n: list.length }) + (bad ? ' ' + fill('a_whoBad', { n: bad }) : '');
+    $('waVcf').textContent = fill('a_vcf', { n: list.length });
+    $('waVcf').disabled = !list.length;
+    const sent = waSent();
+    if (waIdx >= list.length) waIdx = list.length;
+    const done = !list.length || waIdx >= list.length;
+    $('waStep').hidden = done;
+    $('waDone').hidden = !done;
+    $('waReset').hidden = !sent.size && !waIdx;
+    if (done) {
+      $('waDoneT').textContent = list.length ? fill('a_allSent', { n: list.length }) : t('a_noneToSend');
+      return;
+    }
+    const r = list[waIdx];
+    $('waPos').textContent = fill('a_pos', { i: waIdx + 1, n: list.length });
+    $('waBar').style.width = (waIdx * 100 / list.length) + '%';
+    $('waName').textContent = r.name;
+    $('waPhone').textContent = r.phone + (sent.has(r.code) ? ' · ' + t('a_sentTag') : '');
+    $('waSend').href = 'https://wa.me/' + waNumber(r.phone) + '?text=' + encodeURIComponent(waText(r, f, waKind));
+    $('waSend').textContent = fill('a_sendTo', { name: r.name.split(/\s+/)[0] });
+    $('waPrev').disabled = waIdx === 0;
+  }
+  // Start at the first person not sent yet.
+  function waStart() {
+    const sent = waSent();
+    const list = waAudience().filter((r) => waNumber(r.phone));
+    const i = list.findIndex((r) => !sent.has(r.code));
+    waIdx = i === -1 ? list.length : i;
+    renderWa();
+  }
+  $('waAllBtn').addEventListener('click', () => {
+    const p = $('waPanel');
+    p.hidden = !p.hidden;
+    if (p.hidden) return;
+    waFor = regsSlug;
+    waKind = waDefaultKind();
+    waStart();
+    p.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  $('waClose').addEventListener('click', () => { $('waPanel').hidden = true; });
+  $('waKind').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { waKind = b.dataset.v; waStart(); } });
+  $('waSend').addEventListener('click', () => {
+    const list = waAudience().filter((r) => waNumber(r.phone));
+    const r = list[waIdx];
+    if (!r) return;
+    const sent = waSent(); sent.add(r.code);
+    App.store.set(waSentKey(), JSON.stringify([...sent]));
+    setTimeout(() => { waIdx++; renderWa(); }, 400); // WhatsApp opens first, the next person waits here
+  });
+  $('waSkip').addEventListener('click', () => { waIdx++; renderWa(); });
+  $('waPrev').addEventListener('click', () => { if (waIdx > 0) { waIdx--; renderWa(); } });
+  $('waReset').addEventListener('click', () => { App.store.del(waSentKey()); waIdx = 0; renderWa(); });
+
+  $('waVcf').addEventListener('click', () => {
+    const f = waForm();
+    const esc = (s) => String(s || '').replace(/[\\,;]/g, (m) => '\\' + m).replace(/\n/g, ' ');
+    const cards = waAudience().filter((r) => waNumber(r.phone)).map((r) => [
+      'BEGIN:VCARD', 'VERSION:3.0', 'FN:' + esc(r.name), 'N:;' + esc(r.name) + ';;;',
+      'TEL;TYPE=CELL:+' + waNumber(r.phone), r.work ? 'ORG:' + esc(r.work) : '', 'NOTE:' + esc(r.code), 'END:VCARD'
+    ].filter(Boolean).join('\r\n'));
+    const blob = new Blob([cards.join('\r\n') + '\r\n'], { type: 'text/vcard;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'contacts-' + (f ? f.slug : 'list') + '.vcf';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  });
+  $('waCopy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(waText(null, waForm(), waKind)); toast(t('copied')); }
+    catch (e) { toast(t('a_copyFail')); }
+  });
 
   // ---------- Excel (.xlsx built here: a stored zip of a few XML files) ----------
   const CRC = (() => { const tb = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; tb[n] = c >>> 0; } return tb; })();
