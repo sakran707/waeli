@@ -265,3 +265,16 @@ tbody tr:last-child td { border-bottom: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Admin bar on public pages (only on a device signed in to the panel) */
+.adminbar { position: sticky; top: 0; z-index: 50; background: var(--navy); color: var(--navy-ink); padding-top: env(safe-area-inset-top, 0px); }
+.adminbar-in { max-width: 1040px; margin: 0 auto; min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.adminbar .who { font-size: .88rem; line-height: 1.4; }
+.adminbar .links { display: flex; gap: 8px; flex: none; }
+.adminbar a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .4); color: inherit; text-decoration: none; font-size: .88rem; white-space: nowrap; transition: background-color .15s ease, transform .15s ease; }
+.adminbar a:hover { background: #12386a; }
+.adminbar a:active { transform: scale(.98); }
+.adminbar a.main { background: #fff; color: var(--navy); border-color: #fff; font-weight: 600; }
+.adminbar a.main:hover { background: var(--sand); }
+.adminbar a:focus-visible { outline-color: var(--gold); }
+@media (prefers-reduced-motion: reduce) { .adminbar a { transition: none; } .adminbar a:active { transform: none; } }

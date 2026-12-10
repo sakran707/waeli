@@ -27,6 +27,9 @@
   const T = {
     ar: {
       langBtn: 'English',
+      admBar: 'أنت داخل بصفة مدير',
+      admPanel: 'لوحة الإدارة',
+      admRegs: 'المسجّلين',
       home: 'الرئيسية',
       forms: 'الندوات',
       formsSub: 'اختر الندوة وعبّئ بياناتك للتسجيل.',
@@ -126,6 +129,9 @@
     },
     en: {
       langBtn: 'العربية',
+      admBar: 'Signed in as admin',
+      admPanel: 'Admin panel',
+      admRegs: 'Registrants',
       home: 'Home',
       forms: 'Seminars',
       formsSub: 'Pick a seminar and fill in your details to register.',
@@ -531,7 +537,31 @@
   }
 
   // ---- Site chrome (header + footer), filled from config.
+  // Bar on the public pages of a device signed in to the admin panel: shows it and leads back.
+  let pageForm = '';
+  function adminBar() {
+    let el = document.getElementById('adminBar');
+    if (!store.get('admin-key') || document.body.classList.contains('admin')) { if (el) el.remove(); return; }
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'adminBar';
+      el.className = 'adminbar gutter no-print';
+      el.innerHTML = '<div class="adminbar-in"><span class="who"></span><span class="links"><a id="admRegs" href="admin.html#regs"></a><a id="admPanel" class="main" href="admin.html#forms"></a></span></div>';
+      el.querySelector('#admRegs').addEventListener('click', () => store.set('admin-form', pageForm));
+      document.body.prepend(el);
+    }
+    el.querySelector('.who').textContent = t('admBar');
+    el.querySelector('#admPanel').textContent = t('admPanel');
+    el.querySelector('#admRegs').textContent = t('admRegs');
+    el.querySelector('#admRegs').hidden = !pageForm;
+  }
+  // Pages about one seminar: the bar also links to its registrants.
+  function setPageForm(slug) { pageForm = slug || ''; adminBar(); }
+  window.addEventListener('pageshow', (e) => { if (e.persisted) adminBar(); });
+  window.addEventListener('storage', (e) => { if (e.key === 'admin-key') adminBar(); });
+
   function chrome() {
+    adminBar();
     const head = document.getElementById('siteHeader');
     if (head && !head.dataset.ready) {
       head.dataset.ready = '1';
@@ -610,7 +640,7 @@
   });
 
   window.App = {
-    t, setLang, get lang() { return lang; }, orgName, fmtDate, statusLine,
+    setPageForm, t, setLang, get lang() { return lang; }, orgName, fmtDate, statusLine,
     eventParts, countdown, relTime, getSite, getForms, loadSite, nowBaghdad, getCount, api, settings: S, safeUrl, addStrings: (o) => { Object.keys(o).forEach((l) => Object.assign(T[l], o[l])); }, normPhone, asciiDigits, drawQR, store, isDemo: !ONLINE
   };
 })();
