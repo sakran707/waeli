@@ -159,6 +159,10 @@
       a_yesClose: 'نعم، أوقف التسجيل',
       a_closedNow: 'تم إيقاف التسجيل',
       a_wa: 'واتساب',
+      a_certShare: 'الشهادة',
+      a_certShareNow: 'مشاركة الآن',
+      a_certMaking: 'جارٍ التحضير…',
+      a_certSaved: 'نُزّلت صورة الشهادة. أرسلها من واتساب على الحاسوب.',
       a_promoted: 'انتقل من الاحتياط إلى المقاعد المؤكدة:',
       a_tellWa: 'إبلاغ {name} بواتساب',
       a_doorLabel: 'رمز البطاقة أو الاسم أو الهاتف',
@@ -347,6 +351,10 @@
       a_yesClose: 'Yes, stop registration',
       a_closedNow: 'Registration stopped',
       a_wa: 'WhatsApp',
+      a_certShare: 'Certificate',
+      a_certShareNow: 'Share now',
+      a_certMaking: 'Preparing…',
+      a_certSaved: 'The certificate image was downloaded. Send it from WhatsApp on the computer.',
       a_promoted: 'Moved from reserve to a confirmed seat:',
       a_tellWa: 'Tell {name} on WhatsApp',
       a_doorLabel: 'Card code, name or phone',
@@ -996,6 +1004,55 @@
     return a;
   }
 
+  // Certificate as an image: drawn here, then the phone's share sheet (pick WhatsApp, then the person).
+  // Ready images are kept, so the second tap shares straight away (phones only share right after a tap).
+  const certFiles = new Map();
+  const isPhone = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+  async function shareCert(file, btn) {
+    if (isPhone() && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); btn.textContent = t('a_certShare'); return; }
+      catch (e) {
+        if (e && e.name === 'AbortError') { btn.textContent = t('a_certShare'); return; }
+        if (e && e.name === 'NotAllowedError') { btn.textContent = t('a_certShareNow'); return; } // needs a fresh tap
+      }
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(file); a.download = file.name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    btn.textContent = t('a_certShare');
+    toast(t('a_certSaved'));
+  }
+  function certShareBtn(r) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn sm cert-share'; b.textContent = t('a_certShare');
+    b.addEventListener('click', async () => {
+      const ready = certFiles.get(r.code);
+      if (ready) { shareCert(ready, b); return; }
+      b.disabled = true; b.textContent = t('a_certMaking');
+      try {
+        const res = await App.api({ action: 'cert', code: r.code, phone: r.phone });
+        if (!res || !res.ok) {
+          const m = { not_open: 'certNotOpen', not_attended: 'certNotAttended', not_found: 'certNotFound' };
+          toast(t(m[res && res.error] || 'errServer'));
+          b.textContent = t('a_certShare');
+          return;
+        }
+        const cv = await window.CertDraw.draw(res);
+        const blob = await new Promise((ok) => cv.toBlob(ok, 'image/png'));
+        const file = new File([blob], 'certificate-' + res.code + '.png', { type: 'image/png' });
+        certFiles.set(r.code, file);
+        await shareCert(file, b);
+      } catch (e) {
+        toast(t(e instanceof TypeError ? 'errNet' : 'errServer'));
+        b.textContent = t('a_certShare');
+      } finally {
+        b.disabled = false;
+      }
+    });
+    return b;
+  }
+
   // ---------- registrations ----------
   async function loadRegs() {
     if (!regsSlug) { regs = []; renderRegs(); return; }
@@ -1071,6 +1128,7 @@
       armed(del, () => deleteReg(r));
       const wa = r.reserve && !r.checkedIn ? null : waLink(r); // no reminder to someone without a seat
       if (wa) row.append(wa);
+      if (r.checkedIn) row.append(certShareBtn(r));
       row.append(ed, del);
       tdAct.appendChild(row);
       tr.appendChild(tdAct);

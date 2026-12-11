@@ -434,3 +434,7 @@ table.compact td, table.compact th { padding: 8px 10px; white-space: normal; }
 .wa-warn { background: var(--amber-tint, #fff4dc); color: #7a5300; border-radius: 12px; padding: 10px 12px; font-size: .88rem; line-height: 1.8; }
 .wa-card > .btn { width: 100%; justify-content: center; }
 @media (prefers-reduced-motion: reduce) { .btn.wa-send:active { transform: none; } }
+
+/* Share certificate image */
+.btn.cert-share { color: #8a6514; }
+.btn.cert-share:hover { background: var(--amber-tint); }
