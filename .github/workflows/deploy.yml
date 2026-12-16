@@ -42,7 +42,12 @@ jobs:
           rm -f ~/.ssh/deploy_key
 
       - name: Check the site responds
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
         run: |
-          code=$(curl -s -o /dev/null -w '%{http_code}' --retry 3 --retry-delay 3 https://forms.al-waely.net/)
-          echo "https://forms.al-waely.net/ -> $code"
+          # Ask the server directly (strict TLS), so the check does not depend on public DNS.
+          ip="${DEPLOY_HOST#*@}"
+          code=$(curl -s -o /dev/null -w '%{http_code}' --retry 3 --retry-delay 3 \
+                 --resolve "forms.al-waely.net:443:$ip" https://forms.al-waely.net/)
+          echo "https://forms.al-waely.net/ (origin) -> $code"
           [ "$code" = 200 ]
