@@ -1,0 +1,53 @@
+name: Deploy to forms.al-waely.net
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# One deploy at a time; a newer push waits instead of cancelling a deploy halfway.
+concurrency:
+  group: deploy-forms
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment:
+      name: production
+      url: https://forms.al-waely.net
+    steps:
+      - name: Deploy over SSH
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+        run: |
+          set -euo pipefail
+          for v in SSH_KEY KNOWN_HOSTS DEPLOY_HOST; do
+            [ -n "${!v}" ] || { echo "::error::secret for $v is missing"; exit 1; }
+          done
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          # The server key only runs its deploy script; the SHA is just reported back.
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes \
+              -o StrictHostKeyChecking=yes -o ConnectTimeout=20 \
+              "$DEPLOY_HOST" "$GITHUB_SHA"
+          rm -f ~/.ssh/deploy_key
+
+      - name: Check the site responds
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+        run: |
+          # Ask the server directly (strict TLS), so the check does not depend on public DNS.
+          ip="${DEPLOY_HOST#*@}"
+          code=$(curl -s -o /dev/null -w '%{http_code}' --retry 3 --retry-delay 3 \
+                 --resolve "forms.al-waely.net:443:$ip" https://forms.al-waely.net/)
+          echo "https://forms.al-waely.net/ (origin) -> $code"
+          [ "$code" = 200 ]
