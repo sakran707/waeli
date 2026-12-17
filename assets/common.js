@@ -575,7 +575,7 @@
       document.getElementById('langBtn').addEventListener('click', () => setLang(lang === 'ar' ? 'en' : 'ar'));
     }
     const img = document.getElementById('brandLogo');
-    if (img) { const u = safeUrl(S.logo_url); if (u) { img.src = u; img.hidden = false; } else img.hidden = true; }
+    if (img) { const u = safeUrl(S.logo_url); if (u) { img.src = u === 'assets/logo.jpg' ? 'assets/logo-s.jpg' : u; img.hidden = false; } else img.hidden = true; }
     const link = document.getElementById('brandLink');
     if (link) link.href = './';
     const bn = document.getElementById('brandName'); if (bn) bn.textContent = orgName();
